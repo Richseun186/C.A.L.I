@@ -43,35 +43,46 @@ def calculate_subject_positions(score_sheet):
     """
     Computes subject rankings for a given subject score sheet.
     """
-    scores = list(StudentScore.objects.filter(score_sheet=score_sheet).order_by('-total'))
+    scores = list(
+        StudentScore.objects.filter(score_sheet=score_sheet).order_by('-total')
+    )
     rank = 1
     for i, s in enumerate(scores):
         if i > 0 and s.total < scores[i - 1].total:
             rank = i + 1
         s.subject_position = rank
-        s.save(update_fields=['subject_position'])
+
+    StudentScore.objects.bulk_update(scores, ['subject_position'])
 
 @transaction.atomic
 def calculate_class_term_summary(class_arm, term_session):
     """
     Aggregates student overall totals, averages, and class rankings.
     """
-    students = class_arm.students.all()
+    # Single aggregated query instead of one query per student (N+1).
+    student_aggs = dict(
+        StudentScore.objects.filter(
+            score_sheet__term_session=term_session,
+            student__class_arms__class_arm=class_arm,
+        )
+        .values('student_id')
+        .annotate(total_sum=Sum('total'), avg_score=Avg('total'))
+        .values_list('student_id', 'total_sum', 'avg_score')
+    )
+
+    students = list(class_arm.students.all())
     summaries = []
 
     for student in students:
-        agg = StudentScore.objects.filter(
-            score_sheet__term_session=term_session,
-            student=student
-        ).aggregate(total_sum=Sum('total'), avg_score=Avg('total'))
+        total_sum, avg_score = student_aggs.get(student.id, (None, None))
 
         summary, _ = TermResultSummary.objects.get_or_create(
             student=student,
             term_session=term_session
         )
-        summary.total_score = agg['total_sum'] or Decimal('0.00')
-        summary.average = round(agg['avg_score'] or Decimal('0.00'), 2)
-        summary.out_of = students.count()
+        summary.total_score = total_sum or Decimal('0.00')
+        summary.average = round(avg_score or Decimal('0.00'), 2)
+        summary.out_of = len(students)
         summary.save()
         summaries.append(summary)
 

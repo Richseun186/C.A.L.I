@@ -122,7 +122,7 @@ if 'test' in sys.argv:
 
 # Session & Security Settings
 SESSION_COOKIE_AGE = 1800  # 30 minutes inactivity timeout
-SESSION_SAVE_EVERY_REQUEST = True
+SESSION_SAVE_EVERY_REQUEST = False  # avoid an extra DB write on every request
 
 # Axes Configuration (Brute Force Lockout)
 AXES_FAILURE_LIMIT = 5

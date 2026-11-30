@@ -49,7 +49,7 @@ def dashboard_view(request):
             return redirect('portal:landing')
     elif user.role in ['CLASS_TEACHER', 'SUBJECT_TEACHER', 'HEADMISTRESS', 'PRINCIPAL', 'EXAM_OFFICER', 'SUPER_ADMIN', 'PROPRIETOR']:
         from apps.assessments.models import ScoreSheet
-        from apps.academics.models import StudentProfile, SchoolClass
+        from apps.academics.models import SchoolClass
         from apps.finance.models import StudentFeeStatus
         
         is_admin_user = user.role in ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER'] or user.is_staff

@@ -31,7 +31,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY . /app/
 
 # Collect static assets
-RUN python manage.py collectstatic --noinput --settings=config.settings.production || true
+RUN python manage.py collectstatic --noinput --settings=config.settings.production
 
 EXPOSE 8000
 

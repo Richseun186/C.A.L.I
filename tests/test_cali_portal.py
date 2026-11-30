@@ -146,6 +146,21 @@ class CaliPortalTestCase(TestCase):
         self.assertContains(res_dash, reverse('portal:students'))
         self.assertContains(res_dash, reverse('portal:classes'))
 
+    def test_admin_login_and_student_enrollment_pages_render(self):
+        """Tests that the admin login and student enrollment forms render."""
+        login_response = self.client.get('/admin/login/', secure=True)
+        self.assertEqual(login_response.status_code, 200)
+
+        admin_user = User.objects.create_superuser(
+            username='enrollment-admin',
+            email='enrollment-admin@calischools.ng',
+            password='AdminPass123!',
+        )
+        self.client.force_login(admin_user)
+
+        enrollment_response = self.client.get('/admin/academics/studentprofile/add/', secure=True)
+        self.assertEqual(enrollment_response.status_code, 200)
+
     def test_admin_bypasses_fee_paywall_for_inspection(self):
         """Tests that school admin can inspect report card even if fees are unpaid"""
         admin_user = User.objects.create_user(

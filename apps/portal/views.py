@@ -204,6 +204,7 @@ def student_directory_view(request):
         'total_count': len(student_list),
         'cleared_count': cleared_count,
         'pending_count': pending_count,
+        'can_manage_fees': user.is_staff or user.role in ADMIN_ROLES,
     })
 
 

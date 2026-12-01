@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from django.conf import settings
 from django.template.loader import render_to_string
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, get_object_or_404
@@ -9,7 +8,6 @@ from apps.academics.models import StudentProfile, TermSession, LevelGroupCategor
 from apps.assessments.models import ScoreSheet, StudentScore, StudentSkillRating
 from apps.results.models import TermResultSummary
 from apps.results.calculation import generate_auto_remarks, get_grade_and_remark, is_position_based
-from apps.finance.models import StudentFeeStatus
 
 # Roles allowed to open any class broadsheet.
 ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
@@ -18,7 +16,7 @@ ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_O
 def view_or_download_report_card(request, term_session_id, student_id, format='html'):
     """
     Unified result delivery endpoint.
-    Checks fee clearance -> Renders interactive HTML or prints A4 PDF.
+    Renders interactive HTML or prints an A4 PDF.
     """
     student = get_object_or_404(
         StudentProfile.objects.select_related(
@@ -28,33 +26,14 @@ def view_or_download_report_card(request, term_session_id, student_id, format='h
     )
     term_session = get_object_or_404(TermSession, id=term_session_id)
 
-    # 1. Authorization Check: Parent or the Student themselves or School Staff
+    # Authorization Check: Parent or the Student themselves or School Staff
     if request.user.role == 'PARENT':
         if not student.parents.filter(parent=request.user).exists():
             return HttpResponseForbidden("Unauthorized access to this student's report.")
     elif request.user.role == 'STUDENT' and request.user != student.user:
         return HttpResponseForbidden("Unauthorized access.")
 
-    # 2. Strict School Fees Gate (Parents/Students paywalled; Staff/Admin can inspect)
-    fee_status = StudentFeeStatus.objects.filter(
-        student=student, term_session=term_session
-    ).first()
-
-    is_staff_or_admin = (
-        request.user.is_staff or 
-        request.user.role in ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER', 'CLASS_TEACHER', 'SUBJECT_TEACHER']
-    )
-
-    if not is_staff_or_admin:
-        if not fee_status or not fee_status.has_cleared_fees:
-            return render(request, 'portal/fee_paywall.html', {
-                'student': student,
-                'term_session': term_session,
-                'fee_status': fee_status,
-                'paystack_public_key': getattr(settings, 'PAYSTACK_PUBLIC_KEY', '')
-            })
-
-    # 3. Retrieve Result Data
+    # Retrieve Result Data
     scores = StudentScore.objects.filter(
         score_sheet__term_session=term_session, student=student
     ).select_related('score_sheet__subject').order_by('score_sheet__subject__name')

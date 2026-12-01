@@ -31,22 +31,12 @@ class StudentFeeStatus(models.Model):
         unique_together = ('student', 'term_session')
 
     def save(self, *args, **kwargs):
+        # balance is derived for display only. Whether a pupil's fees count as
+        # settled is recorded by hand (the paid/unpaid toggle in the directory),
+        # so has_cleared_fees is left exactly as the administrator set it.
         self.balance = self.total_billed - self.total_paid
-        self.has_cleared_fees = (self.balance <= 0)
         super().save(*args, **kwargs)
 
     def __str__(self):
         status = "CLEARED" if self.has_cleared_fees else f"OWING NGN {self.balance:,.2f}"
         return f"{self.student.admission_number} - {self.term_session}: {status}"
-
-class PaymentTransaction(models.Model):
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='payments')
-    term_session = models.ForeignKey(TermSession, on_delete=models.CASCADE)
-    reference = models.CharField(max_length=100, unique=True)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
-    channel = models.CharField(max_length=30, default='PAYSTACK') # PAYSTACK, FLUTTERWAVE, BANK_TRANSFER, CASH
-    is_successful = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.reference} - NGN {self.amount:,.2f} ({'SUCCESS' if self.is_successful else 'PENDING'})"

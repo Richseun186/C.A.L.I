@@ -130,9 +130,7 @@ AXES_COOLOFF_TIME = 0.5  # 30 minutes (0.5 hours)
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_TEMPLATE = 'portal/lockout.html'
 
-# Paystack & Termii Configuration Defaults
-PAYSTACK_PUBLIC_KEY = env('PAYSTACK_PUBLIC_KEY', default='pk_test_cali_dummy_key')
-PAYSTACK_SECRET_KEY = env('PAYSTACK_SECRET_KEY', default='sk_test_cali_dummy_key')
+# Termii (SMS) Configuration Defaults
 TERMII_API_KEY = env('TERMII_API_KEY', default='')
 TERMII_SENDER_ID = env('TERMII_SENDER_ID', default='CALISCHOOLS')
 

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import ClassFeeStructure, StudentFeeStatus, PaymentTransaction
+from .models import ClassFeeStructure, StudentFeeStatus
 
 @admin.register(ClassFeeStructure)
 class ClassFeeStructureAdmin(admin.ModelAdmin):
@@ -12,9 +12,3 @@ class StudentFeeStatusAdmin(admin.ModelAdmin):
     list_filter = ('term_session', 'has_cleared_fees')
     search_fields = ('student__admission_number', 'student__user__first_name', 'student__user__last_name')
     list_editable = ('has_cleared_fees',)
-
-@admin.register(PaymentTransaction)
-class PaymentTransactionAdmin(admin.ModelAdmin):
-    list_display = ('reference', 'student', 'term_session', 'amount', 'channel', 'is_successful', 'created_at')
-    list_filter = ('is_successful', 'channel', 'term_session')
-    search_fields = ('reference', 'student__admission_number')

@@ -26,7 +26,3 @@ services:
         value: eu-central-1
       - key: AWS_STORAGE_BUCKET_NAME
         value: assets
-      - key: PAYSTACK_PUBLIC_KEY
-        value: pk_test_cali_demo_key
-      - key: PAYSTACK_SECRET_KEY
-        value: sk_test_cali_demo_key

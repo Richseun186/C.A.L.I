@@ -49,9 +49,13 @@ class Command(BaseCommand):
                 'first_name': 'Grace',
                 'last_name': 'Okafor',
                 'role': UserRole.CLASS_TEACHER,
-                'is_staff': True
+                'is_staff': False
             }
         )
+        # Class teachers are not administrators: keep is_staff in sync even for
+        # rows created before this fix, so a teacher login never renders the
+        # school administration console.
+        nurs_teacher.is_staff = False
         nurs_teacher.set_password('TeachPass123!')
         nurs_teacher.save()
 
@@ -62,9 +66,10 @@ class Command(BaseCommand):
                 'first_name': 'Emeka',
                 'last_name': 'Adeyemi',
                 'role': UserRole.CLASS_TEACHER,
-                'is_staff': True
+                'is_staff': False
             }
         )
+        prim_teacher.is_staff = False
         prim_teacher.set_password('TeachPass123!')
         prim_teacher.save()
 
@@ -75,9 +80,10 @@ class Command(BaseCommand):
                 'first_name': 'Babatunde',
                 'last_name': 'Aliyu',
                 'role': UserRole.CLASS_TEACHER,
-                'is_staff': True
+                'is_staff': False
             }
         )
+        sec_teacher.is_staff = False
         sec_teacher.set_password('TeachPass123!')
         sec_teacher.save()
 

@@ -8,6 +8,7 @@ from django.db.models import Count
 from django.utils.dateparse import parse_date
 from apps.academics.models import TermSession, StudentProfile
 from apps.accounts.models import UserRole, TeacherSection
+from apps.accounts.permissions import ADMIN_ROLES
 from apps.accounts.utils import (
     generate_access_pin,
     generate_admission_number,
@@ -18,8 +19,6 @@ from apps.results.models import TermResultSummary
 
 User = get_user_model()
 
-# Roles allowed to use the school administration tools.
-ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
 # Roles that may be assigned as the class teacher of a class arm.
 CLASS_TEACHER_ROLES = ['CLASS_TEACHER', 'HEADMISTRESS', 'PRINCIPAL']
 # Roles that can be assigned to a newly added staff member.
@@ -231,7 +230,7 @@ def student_directory_view(request):
             Q(admission_number__icontains=search_query) |
             Q(user__first_name__icontains=search_query) |
             Q(user__last_name__icontains=search_query) |
-            Q(user__phone_number__icontains=search_query) |
+            Q(user__phone__icontains=search_query) |
             Q(user__email__icontains=search_query)
         )
 
@@ -536,6 +535,113 @@ def update_teacher_signature_view(request, teacher_id):
     else:
         messages.error(request, "Please choose a signature image to upload.")
 
+    return redirect('portal:teachers')
+
+
+@login_required
+def update_teacher_view(request, teacher_id):
+    """
+    Lets an administrator edit a staff member's record after onboarding:
+    name and contact details, role and section, form-teacher assignment,
+    subjects taught, and account status (deactivate/reactivate).
+    """
+    user = request.user
+    if not (user.is_staff or user.role in ADMIN_ROLES):
+        messages.error(request, "Access restricted to school administrators.")
+        return redirect('portal:dashboard')
+
+    if request.method != 'POST':
+        return redirect('portal:teachers')
+
+    from apps.academics.models import ClassArm, Subject, LevelGroupCategory
+
+    staff_roles = [value for value, _ in STAFF_ROLE_CHOICES]
+    teacher = User.objects.filter(id=teacher_id, role__in=staff_roles).first()
+    if teacher is None:
+        messages.error(request, "Staff member not found.")
+        return redirect('portal:teachers')
+
+    first_name = request.POST.get('first_name', '').strip()
+    last_name = request.POST.get('last_name', '').strip()
+    email = request.POST.get('email', '').strip() or None
+    phone = request.POST.get('phone', '').strip() or None
+    role = request.POST.get('role', '').strip()
+    section = request.POST.get('section', '').strip()
+    arm_id = request.POST.get('class_arm', '').strip()
+    arm = ClassArm.objects.filter(id=int(arm_id)).first() if arm_id.isdigit() else None
+
+    error = None
+    if not first_name or not last_name:
+        error = "First name and last name are required."
+    elif role not in staff_roles:
+        error = "Please select a valid staff role."
+    elif email and User.objects.filter(email__iexact=email).exclude(id=teacher.id).exists():
+        error = "Another user already has that email address."
+
+    if error:
+        messages.error(request, error)
+        return redirect('portal:teachers')
+
+    teacher.first_name = first_name
+    teacher.last_name = last_name
+    teacher.email = email
+    teacher.phone = phone
+    teacher.role = role
+    teacher.teacher_section = section if section in TeacherSection.values else ''
+    teacher.is_staff = role in ADMIN_ROLES
+    teacher.is_active = request.POST.get('is_active') == 'on'
+    teacher.save()
+
+    # Form-teacher assignment: set the chosen arm, release any others.
+    if arm is not None:
+        arm.class_teacher = teacher
+        arm.save(update_fields=['class_teacher'])
+    teacher.managed_arms.exclude(id=arm.id if arm else None).update(class_teacher=None)
+
+    # Subjects taught: Primary teachers teach every Primary subject, Secondary
+    # teachers keep the subjects the administrator selected.
+    if teacher.teacher_section == TeacherSection.PRIMARY:
+        teacher.subjects_taught.set(
+            Subject.objects.filter(level_group__category=LevelGroupCategory.PRIMARY, is_active=True)
+        )
+    else:
+        selected_subject_ids = {
+            int(value) for value in request.POST.getlist('subjects') if value.isdigit()
+        }
+        teacher.subjects_taught.set(
+            Subject.objects.filter(id__in=selected_subject_ids, is_active=True)
+        )
+
+    messages.success(request, f"{teacher.get_full_name()} has been updated.")
+    return redirect('portal:teachers')
+
+
+@login_required
+def delete_teacher_view(request, teacher_id):
+    """Permanently remove a staff member's account from the school records."""
+    user = request.user
+    if not (user.is_staff or user.role in ADMIN_ROLES):
+        messages.error(request, "Access restricted to school administrators.")
+        return redirect('portal:dashboard')
+
+    if request.method != 'POST':
+        return redirect('portal:teachers')
+
+    staff_roles = [value for value, _ in STAFF_ROLE_CHOICES]
+    teacher = User.objects.filter(id=teacher_id, role__in=staff_roles).first()
+    if teacher is None:
+        messages.error(request, "Staff member not found.")
+        return redirect('portal:teachers')
+
+    if teacher.id == user.id:
+        messages.error(request, "You cannot delete your own account.")
+        return redirect('portal:teachers')
+
+    name = teacher.get_full_name()
+    # Release any class arms this teacher was the form teacher of before removing them.
+    teacher.managed_arms.update(class_teacher=None)
+    teacher.delete()
+    messages.success(request, f"{name} has been removed from staff records.")
     return redirect('portal:teachers')
 
 

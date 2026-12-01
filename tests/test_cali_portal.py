@@ -454,6 +454,92 @@ class CaliPortalTestCase(TestCase):
         teacher.refresh_from_db()
         self.assertFalse(teacher.signature)
 
+    def test_admin_can_edit_teacher_record(self):
+        """An administrator can update a teacher's details, role and section."""
+        self.client.force_login(self._make_admin(username='teacher-edit-admin@calischools.ng'))
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/870', first_name='Ngozi', last_name='Eze',
+            role='CLASS_TEACHER', teacher_section='PRIMARY',
+        )
+        url = reverse('portal:teacher-edit', kwargs={'teacher_id': teacher.id})
+        response = self.client.post(url, {
+            'first_name': 'Ngozika',
+            'last_name': 'Eze-Okafor',
+            'email': 'ngozi@calischools.ng',
+            'phone': '08031234567',
+            'role': 'SUBJECT_TEACHER',
+            'section': 'SECONDARY',
+            'is_active': 'on',
+        })
+        self.assertEqual(response.status_code, 302)
+        teacher.refresh_from_db()
+        self.assertEqual(teacher.first_name, 'Ngozika')
+        self.assertEqual(teacher.last_name, 'Eze-Okafor')
+        self.assertEqual(teacher.email, 'ngozi@calischools.ng')
+        self.assertEqual(teacher.phone, '08031234567')
+        self.assertEqual(teacher.role, 'SUBJECT_TEACHER')
+        self.assertEqual(teacher.teacher_section, 'SECONDARY')
+
+    def test_admin_can_deactivate_and_reactivate_teacher(self):
+        """Clearing the active flag deactivates a teacher; restoring it reactivates."""
+        self.client.force_login(self._make_admin(username='teacher-active-admin@calischools.ng'))
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/871', first_name='Uche', last_name='Bello', role='CLASS_TEACHER',
+        )
+        url = reverse('portal:teacher-edit', kwargs={'teacher_id': teacher.id})
+
+        self.client.post(url, {
+            'first_name': 'Uche', 'last_name': 'Bello', 'role': 'CLASS_TEACHER',
+        })
+        teacher.refresh_from_db()
+        self.assertFalse(teacher.is_active)
+
+        self.client.post(url, {
+            'first_name': 'Uche', 'last_name': 'Bello', 'role': 'CLASS_TEACHER', 'is_active': 'on',
+        })
+        teacher.refresh_from_db()
+        self.assertTrue(teacher.is_active)
+
+    def test_admin_can_delete_teacher_and_release_form_arm(self):
+        """Deleting a teacher removes the account and frees the class arm they held."""
+        self.client.force_login(self._make_admin(username='teacher-del-admin@calischools.ng'))
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/872', first_name='Femi', last_name='Adeyemi', role='CLASS_TEACHER',
+        )
+        self.arm.class_teacher = teacher
+        self.arm.save(update_fields=['class_teacher'])
+
+        url = reverse('portal:teacher-delete', kwargs={'teacher_id': teacher.id})
+        self.assertEqual(self.client.post(url).status_code, 302)
+
+        self.assertFalse(User.objects.filter(id=teacher.id).exists())
+        self.arm.refresh_from_db()
+        self.assertIsNone(self.arm.class_teacher)
+
+    def test_admin_cannot_delete_own_account(self):
+        """An administrator cannot remove their own staff account."""
+        admin = self._make_admin(username='self-delete-admin@calischools.ng')
+        self.client.force_login(admin)
+        url = reverse('portal:teacher-delete', kwargs={'teacher_id': admin.id})
+        self.client.post(url)
+        self.assertTrue(User.objects.filter(id=admin.id).exists())
+
+    def test_non_admin_cannot_edit_or_delete_teacher(self):
+        """A plain student cannot edit or delete a staff record."""
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/873', first_name='Grace', last_name='Umeh', role='CLASS_TEACHER',
+        )
+        self.client.force_login(self.student_user)
+
+        self.client.post(reverse('portal:teacher-edit', kwargs={'teacher_id': teacher.id}), {
+            'first_name': 'Hacked', 'last_name': 'Name', 'role': 'SUBJECT_TEACHER',
+        })
+        self.client.post(reverse('portal:teacher-delete', kwargs={'teacher_id': teacher.id}))
+
+        teacher.refresh_from_db()
+        self.assertEqual(teacher.first_name, 'Grace')
+        self.assertTrue(User.objects.filter(id=teacher.id).exists())
+
     def test_admin_enrolls_student_with_auto_generated_admission_number_and_pin(self):
         """Admin enrolls a student; the system generates an admission number and PIN."""
         admin_user = User.objects.create_user(

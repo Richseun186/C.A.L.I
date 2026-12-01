@@ -152,7 +152,7 @@
                       {% with parent_link=student.parents.first %}
                         {% if parent_link %}
                           <div class="cell-strong">{{ parent_link.parent.get_full_name }}</div>
-                          <div class="text-[11px] text-slate-500 font-mono">{{ parent_link.parent.phone_number|default:parent_link.parent.email }}</div>
+                          <div class="text-[11px] text-slate-500 font-mono">{{ parent_link.parent.phone|default:parent_link.parent.email }}</div>
                         {% else %}
                           <span class="text-slate-400 italic">None</span>
                         {% endif %}

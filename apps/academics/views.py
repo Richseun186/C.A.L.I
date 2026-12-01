@@ -7,9 +7,7 @@ from django.contrib import messages
 from apps.academics.models import (
     MasterSubjectBank, Subject, LevelGroup, LevelGroupCategory, Department
 )
-
-# Roles allowed to configure the school's curriculum and subjects.
-ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
+from apps.accounts.permissions import ADMIN_ROLES
 
 
 def _is_admin(user):

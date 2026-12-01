@@ -8,9 +8,8 @@ from apps.academics.models import StudentProfile, TermSession, LevelGroupCategor
 from apps.assessments.models import ScoreSheet, StudentScore, StudentSkillRating
 from apps.results.models import TermResultSummary
 from apps.results.calculation import generate_auto_remarks, get_grade_and_remark, is_position_based
+from apps.accounts.permissions import ADMIN_ROLES
 
-# Roles allowed to open any class broadsheet.
-ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
 
 @login_required
 def view_or_download_report_card(request, term_session_id, student_id, format='html'):

@@ -213,13 +213,17 @@
                 <th>Role</th>
                 <th>Contact</th>
                 <th>Report Signature</th>
+                <th class="text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {% for teacher in teachers %}
+            {% for teacher in teachers %}
+              <tbody x-data="{ editing: false }" class="{% if not teacher.is_active %}opacity-60{% endif %}">
                 <tr>
                   <td>
                     <div class="cell-strong">{{ teacher.get_full_name|default:teacher.username }}</div>
+                    {% if not teacher.is_active %}
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 mt-0.5">Deactivated</span>
+                    {% endif %}
                     {% if teacher.signature %}
                       <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 mt-0.5">
                         <span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg></span><span>Signature on file</span>
@@ -262,15 +266,97 @@
                       {% endif %}
                     </form>
                   </td>
+                  <td>
+                    <div class="flex items-center justify-end gap-2">
+                      <button type="button" class="btn btn-outline btn-sm" @click="editing = !editing">Edit</button>
+                      <form method="POST" action="{% url 'portal:teacher-delete' teacher.id %}"
+                            onsubmit="return confirm('Delete {{ teacher.get_full_name|escapejs }} permanently? This cannot be undone.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                      </form>
+                    </div>
+                  </td>
                 </tr>
-              {% empty %}
+                <tr x-show="editing" x-cloak>
+                  <td colspan="6" style="background:var(--surface-3);">
+                    <form method="POST" action="{% url 'portal:teacher-edit' teacher.id %}"
+                          class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      {% csrf_token %}
+                      <div class="sm:col-span-3 field">
+                        <label class="label">First Name</label>
+                        <input type="text" name="first_name" value="{{ teacher.first_name }}" required class="input">
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Last Name</label>
+                        <input type="text" name="last_name" value="{{ teacher.last_name }}" required class="input">
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Email</label>
+                        <input type="email" name="email" value="{{ teacher.email|default:'' }}" class="input">
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Phone</label>
+                        <input type="text" name="phone" value="{{ teacher.phone|default:'' }}" class="input">
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Staff Role</label>
+                        <select name="role" class="select">
+                          {% for value, label in staff_role_choices %}
+                            <option value="{{ value }}" {% if value == teacher.role %}selected{% endif %}>{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Section</label>
+                        <select name="section" class="select">
+                          <option value="">— None —</option>
+                          {% for value, label in section_choices %}
+                            <option value="{{ value }}" {% if value == teacher.teacher_section %}selected{% endif %}>{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Form Teacher of</label>
+                        <select name="class_arm" class="select">
+                          <option value="">— Not assigned —</option>
+                          {% for arm in arms %}
+                            <option value="{{ arm.id }}" {% if arm.class_teacher_id == teacher.id %}selected{% endif %}>{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="sm:col-span-3 field">
+                        <label class="label">Account Status</label>
+                        <label class="inline-flex items-center gap-2 text-sm text-slate-600 mt-2">
+                          <input type="checkbox" name="is_active" {% if teacher.is_active %}checked{% endif %}>
+                          <span>Active (can sign in)</span>
+                        </label>
+                      </div>
+                      <div class="sm:col-span-9 field">
+                        <label class="label">Subjects Taught <span class="text-slate-300">(Secondary teachers)</span></label>
+                        <select name="subjects" multiple size="5" class="select">
+                          {% for subject in secondary_subjects %}
+                            <option value="{{ subject.id }}" {% if subject in teacher.subjects_taught.all %}selected{% endif %}>{{ subject.name }} — {{ subject.level_group.name }}</option>
+                          {% endfor %}
+                        </select>
+                        <p class="field-hint">Ctrl/Cmd-click to select multiple. Primary teachers are assigned every Primary subject automatically.</p>
+                      </div>
+                      <div class="sm:col-span-3 flex items-end gap-2">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="button" class="btn btn-outline" @click="editing = false">Cancel</button>
+                      </div>
+                    </form>
+                  </td>
+                </tr>
+              </tbody>
+            {% empty %}
+              <tbody>
                 <tr>
-                  <td colspan="5" class="text-center text-slate-400">
+                  <td colspan="6" class="text-center text-slate-400">
                     No teachers added yet. Use the form to onboard your first teacher.
                   </td>
                 </tr>
-              {% endfor %}
-            </tbody>
+              </tbody>
+            {% endfor %}
           </table>
         </div>
       </div>

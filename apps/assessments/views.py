@@ -6,9 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
 from apps.results.calculation import get_grade_and_remark, calculate_subject_positions
-
-# Roles that may open any gradebook regardless of who teaches it.
-ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
+from apps.accounts.permissions import ADMIN_ROLES
 
 
 def _can_manage_sheet(user, sheet):

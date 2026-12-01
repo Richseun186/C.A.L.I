@@ -5,9 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 
 from apps.academics.models import StudentProfile, TermSession
 from apps.finance.models import StudentFeeStatus
-
-# Roles allowed to record a pupil's fees as paid or unpaid.
-ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
+from apps.accounts.permissions import ADMIN_ROLES
 
 
 @login_required

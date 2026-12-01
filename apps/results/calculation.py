@@ -124,7 +124,7 @@ def calculate_class_term_summary(class_arm, term_session):
     student_aggs = dict(
         StudentScore.objects.filter(
             score_sheet__term_session=term_session,
-            student__class_arms__class_arm=class_arm,
+            student__current_arm=class_arm,
         )
         .values('student_id')
         .annotate(total_sum=Sum('total'), avg_score=Avg('total'))

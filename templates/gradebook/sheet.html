@@ -74,9 +74,9 @@
     </div>
 
     <div class="table-wrap">
-      <table class="table table-stack">
+      <table class="table table-stack" role="table">
         <thead>
-          <tr>
+          <tr role="row">
             <th>Adm No.</th>
             <th>Pupil Name</th>
             <th class="text-center">CA 1 (Max {{ level.ca1_max }})</th>
@@ -87,12 +87,12 @@
             <th>Remark</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {% for score in scores %}
             {% include 'gradebook/partials/score_row.html' %}
           {% empty %}
-            <tr>
-              <td colspan="8" class="cell-wide text-center py-12 text-slate-400 text-xs font-medium">
+            <tr role="row">
+              <td role="cell" colspan="8" class="cell-wide text-center py-12 text-slate-400 text-xs font-medium">
                 No pupils currently enrolled in this class arm.
               </td>
             </tr>

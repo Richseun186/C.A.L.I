@@ -644,12 +644,10 @@ html.is-navigating #cali-navigation-progress span { animation: navigationSweep .
   .table-stack tbody tr:hover { background: var(--surface); box-shadow: var(--sh-md); }
 
   .table-stack tbody td {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
+    display: block;
+    position: relative;
     width: 100%;
-    padding: .6rem .95rem;
+    padding: .6rem .95rem .6rem 40%;
     border-bottom: 1px dashed var(--border);
     text-align: right;
     font-size: .82rem;
@@ -657,19 +655,23 @@ html.is-navigating #cali-navigation-progress span { animation: navigationSweep .
   .table-stack tbody td:last-child { border-bottom: 0; }
   .table-stack tbody td::before {
     content: attr(data-label);
-    flex: 0 0 40%;
+    position: absolute;
+    left: .95rem;
+    top: .64rem;
+    width: 34%;
     text-align: left;
     font-size: .6rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .1em;
     color: var(--text-3);
-    padding-top: .12rem;
   }
+  /* Cells with no label (empty states, inline edit panels) span the full card. */
+  .table-stack tbody td:not([data-label]),
+  .table-stack tbody td[data-label=""],
+  .table-stack tbody td.cell-wide { padding-left: .95rem; text-align: left; }
+  .table-stack tbody td:not([data-label])::before,
   .table-stack tbody td[data-label=""]::before,
-  .table-stack tbody td:not([data-label])::before { content: none; }
-
-  .table-stack tbody td.cell-wide { display: block; text-align: left; }
   .table-stack tbody td.cell-wide::before { content: none; }
   /* Comfortable tap targets inside stacked cards */
   .table-stack tbody td .btn { min-height: 2.15rem; }
@@ -689,6 +691,9 @@ html.is-navigating #cali-navigation-progress span { animation: navigationSweep .
   .card-foot { padding: .9rem 1rem; }
   /* 16px inputs stop mobile browsers zooming the page on focus */
   .input, .select, .textarea { font-size: 16px; }
+  /* Login role switcher: shrink so all three tabs stay on one line */
+  .segment-btn { padding: .55rem .3rem; font-size: .7rem; gap: .3rem; }
+  .segment-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 }
 
 /* =============================================================================

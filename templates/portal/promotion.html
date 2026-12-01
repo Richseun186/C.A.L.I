@@ -55,9 +55,9 @@
 
       <div class="card table-card">
         <div class="table-wrap">
-          <table class="table table-stack">
+          <table class="table table-stack" role="table">
             <thead>
-              <tr>
+              <tr role="row">
                 <th>Pupil / Student</th>
                 <th>Admission No</th>
                 <th>Current Class</th>
@@ -66,27 +66,27 @@
                 <th class="text-center">Promote Anyway</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {% for row in rows %}
-                <tr>
-                  <td data-label="Pupil / Student" class="cell-wide">
+                <tr role="row">
+                  <td role="cell" data-label="Pupil / Student" aria-label="Pupil / Student" class="cell-wide">
                     <div class="cell-strong">{{ row.student.user.get_full_name }}</div>
                     <div class="field-hint">Next: {{ row.target_class }}</div>
                   </td>
-                  <td data-label="Admission No">
+                  <td role="cell" data-label="Admission No" aria-label="Admission No">
                     <span class="mono-tag">{{ row.student.admission_number }}</span>
                   </td>
-                  <td data-label="Current Class" class="cell-strong">
+                  <td role="cell" data-label="Current Class" aria-label="Current Class" class="cell-strong">
                     {{ row.current_class }} ({{ row.current_arm }})
                   </td>
-                  <td data-label="Session Avg" class="text-center">
+                  <td role="cell" data-label="Session Avg" aria-label="Session Avg" class="text-center">
                     {% if row.average is not None %}
                       <span class="cell-strong font-mono">{{ row.average }}%</span>
                     {% else %}
                       <span class="text-slate-400">&mdash;</span>
                     {% endif %}
                   </td>
-                  <td data-label="Proposed Decision">
+                  <td role="cell" data-label="Proposed Decision" aria-label="Proposed Decision">
                     {% if row.proposed_status == 'PROMOTED' %}
                       <span class="badge badge-success">Promoted</span>
                     {% elif row.proposed_status == 'PROMOTED_ON_TRIAL' %}
@@ -99,7 +99,7 @@
                       <span class="badge badge-neutral">Pending</span>
                     {% endif %}
                   </td>
-                  <td data-label="Promote Anyway" class="text-center">
+                  <td role="cell" data-label="Promote Anyway" aria-label="Promote Anyway" class="text-center">
                     {% if row.proposed_status == 'REPEAT' %}
                       <input type="checkbox" name="force_promote" value="{{ row.student.id }}" class="checkbox">
                     {% else %}

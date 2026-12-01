@@ -205,9 +205,9 @@
           <span class="pill">{{ teachers.count }} on record</span>
         </div>
         <div class="table-wrap">
-          <table class="table table-stack">
+          <table class="table table-stack" role="table">
             <thead>
-              <tr>
+              <tr role="row">
                 <th>Staff Member</th>
                 <th>Staff ID</th>
                 <th>Role</th>
@@ -217,9 +217,9 @@
               </tr>
             </thead>
             {% for teacher in teachers %}
-              <tbody x-data="{ editing: false }" class="{% if not teacher.is_active %}opacity-60{% endif %}">
-                <tr>
-                  <td data-label="Staff" class="cell-wide">
+              <tbody role="rowgroup" x-data="{ editing: false }" class="{% if not teacher.is_active %}opacity-60{% endif %}">
+                <tr role="row">
+                  <td role="cell" data-label="Staff" aria-label="Staff" class="cell-wide">
                     <div class="cell-strong">{{ teacher.get_full_name|default:teacher.username }}</div>
                     {% if not teacher.is_active %}
                       <span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 mt-0.5">Deactivated</span>
@@ -232,10 +232,10 @@
                       <span class="text-[10px] font-semibold text-slate-400 mt-0.5">No signature yet</span>
                     {% endif %}
                   </td>
-                  <td data-label="Staff ID">
+                  <td role="cell" data-label="Staff ID" aria-label="Staff ID">
                     <span class="mono-tag">{{ teacher.username }}</span>
                   </td>
-                  <td data-label="Role">
+                  <td role="cell" data-label="Role" aria-label="Role">
                     <div class="cell-strong">{{ teacher.get_role_display }}</div>
                     {% if teacher.teacher_section %}
                       <span class="text-[10px] font-semibold text-slate-400">{{ teacher.get_teacher_section_display }} Section</span>
@@ -247,11 +247,11 @@
                       <span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 mt-0.5">Subject Teacher ({{ teacher.subjects_taught.all|length }})</span>
                     {% endif %}
                   </td>
-                  <td data-label="Contact">
+                  <td role="cell" data-label="Contact" aria-label="Contact">
                     {{ teacher.email|default:"—" }}
                     {% if teacher.phone %}<span class="block text-slate-400 font-mono">{{ teacher.phone }}</span>{% endif %}
                   </td>
-                  <td data-label="Signature" class="cell-wide">
+                  <td role="cell" data-label="Signature" aria-label="Signature" class="cell-wide">
                     <form method="POST" action="{% url 'portal:teacher-signature' teacher.id %}" enctype="multipart/form-data"
                           class="flex flex-wrap items-center gap-2">
                       {% csrf_token %}
@@ -266,7 +266,7 @@
                       {% endif %}
                     </form>
                   </td>
-                  <td data-label="Actions" class="cell-wide">
+                  <td role="cell" data-label="Actions" aria-label="Actions" class="cell-wide">
                     <div class="flex items-center justify-end gap-2">
                       <button type="button" class="btn btn-outline btn-sm" @click="editing = !editing">Edit</button>
                       <form method="POST" action="{% url 'portal:teacher-delete' teacher.id %}"
@@ -277,8 +277,8 @@
                     </div>
                   </td>
                 </tr>
-                <tr x-show="editing" x-cloak>
-                  <td colspan="6" class="cell-wide" style="background:var(--surface-3);">
+                <tr role="row" x-show="editing" x-cloak>
+                  <td role="cell" colspan="6" class="cell-wide" style="background:var(--surface-3);">
                     <form method="POST" action="{% url 'portal:teacher-edit' teacher.id %}"
                           class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                       {% csrf_token %}
@@ -349,9 +349,9 @@
                 </tr>
               </tbody>
             {% empty %}
-              <tbody>
-                <tr>
-                  <td colspan="6" class="text-center text-slate-400">
+              <tbody role="rowgroup">
+                <tr role="row">
+                  <td role="cell" colspan="6" class="text-center text-slate-400">
                     No teachers added yet. Use the form to onboard your first teacher.
                   </td>
                 </tr>

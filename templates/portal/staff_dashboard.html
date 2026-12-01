@@ -123,9 +123,9 @@
 
         <div class="card table-card">
           <div class="table-wrap">
-            <table class="table table-stack">
+            <table class="table table-stack" role="table">
               <thead>
-                <tr>
+                <tr role="row">
                   <th>Pupil / Student</th>
                   <th>Admission No</th>
                   <th>Class Arm</th>
@@ -134,10 +134,10 @@
                   <th class="text-right">Terminal Report</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {% for student in recent_students %}
-                  <tr>
-                    <td data-label="Student" class="cell-wide">
+                  <tr role="row">
+                    <td role="cell" data-label="Student" aria-label="Student" class="cell-wide">
                       <div class="flex items-center gap-3">
                         <div class="avatar">{{ student.user.first_name|slice:":1" }}{{ student.user.last_name|slice:":1" }}</div>
                         <div>
@@ -146,9 +146,9 @@
                         </div>
                       </div>
                     </td>
-                    <td data-label="Admission No"><span class="mono-tag">{{ student.admission_number }}</span></td>
-                    <td data-label="Class Arm" class="cell-strong">{{ student.current_arm.school_class.name }} ({{ student.current_arm.arm_name }})</td>
-                    <td data-label="Guardian / Parent">
+                    <td role="cell" data-label="Admission No" aria-label="Admission No"><span class="mono-tag">{{ student.admission_number }}</span></td>
+                    <td role="cell" data-label="Class Arm" aria-label="Class Arm" class="cell-strong">{{ student.current_arm.school_class.name }} ({{ student.current_arm.arm_name }})</td>
+                    <td role="cell" data-label="Guardian / Parent" aria-label="Guardian / Parent">
                       {% with parent_link=student.parents.first %}
                         {% if parent_link %}
                           <div class="cell-strong">{{ parent_link.parent.get_full_name }}</div>
@@ -158,14 +158,14 @@
                         {% endif %}
                       {% endwith %}
                     </td>
-                    <td data-label="Fee Clearance">
+                    <td role="cell" data-label="Fee Clearance" aria-label="Fee Clearance">
                       {% if student.fee_status_record and student.fee_status_record.has_cleared_fees %}
                         <span class="badge badge-success">Cleared</span>
                       {% else %}
                         <span class="badge badge-warning">Pending</span>
                       {% endif %}
                     </td>
-                    <td data-label="Report" class="cell-wide text-right">
+                    <td role="cell" data-label="Report" aria-label="Report" class="cell-wide text-right">
                       {% if current_term %}
                         <a href="{% url 'results:view-report' current_term.id student.id %}" class="btn btn-dark btn-sm">
                           <span>View report</span>

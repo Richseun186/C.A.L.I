@@ -30,13 +30,13 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy application source code
 COPY . /app/
 
-# Collect static assets
-RUN python manage.py collectstatic --noinput --settings=config.settings.production
-
 EXPOSE 8000
 
-# Start script: apply migrations, seed catalog, and launch Gunicorn
-CMD python manage.py migrate --noinput && \
+# Start script: collect static (runtime, with full env), apply migrations,
+# seed catalog, and launch Gunicorn. collectstatic errors are logged but do
+# not block startup; the lenient static storage falls back to original files.
+CMD python manage.py collectstatic --noinput --settings=config.settings.production ; \
+    python manage.py migrate --noinput && \
     python manage.py seed_cali_school && \
     python manage.py seed_nigerian_subject_bank && \
     gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --workers 3 --timeout 120

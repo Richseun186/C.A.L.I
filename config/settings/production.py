@@ -29,8 +29,13 @@ X_FRAME_OPTIONS = 'DENY'
 
 # WhiteNoise for static asset serving in production
 MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+
+# Use compressed storage WITHOUT a manifest. The manifest version raises
+# ValueError (500) on admin/login pages when the manifest entry is missing.
+# CompressedStaticFilesStorage serves gzip/brotli-compressed assets while
+# keeping {% static %} paths stable, so pages never crash on static lookup.
 if 'STORAGES' in globals():
     STORAGES["staticfiles"] = {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     }
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'

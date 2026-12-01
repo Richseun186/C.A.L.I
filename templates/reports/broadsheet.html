@@ -1,5 +1,8 @@
-{% extends 'base.html' %}
+{% extends 'base_app.html' %}
 {% block title %}Broadsheet — {{ class_arm }} | CALI Schools{% endblock %}
+
+{% block page_title %}Class Master Broadsheet{% endblock %}
+{% block page_sub %}{{ class_arm.school_class.name }} ({{ class_arm.arm_name }}) &bull; {{ term_session }}{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -15,153 +18,130 @@
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="min-h-screen bg-slate-50 flex flex-col">
-  <!-- Top Navigation Bar -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
-    <div class="max-w-[95rem] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <a href="{% url 'portal:dashboard' %}" class="flex items-center space-x-3 hover:opacity-90 transition-opacity">
-        <img src="/static/img/cali_logo.png" alt="CALI Logo" class="w-10 h-10 object-contain">
-        <div>
-          <h1 class="text-base font-extrabold leading-none">CALI SCHOOLS</h1>
-          <p class="text-[11px] font-medium text-sky-400">Class Master Broadsheet</p>
-        </div>
-      </a>
+{% block page_actions %}
+  <a href="{% url 'portal:dashboard' %}" class="btn btn-outline btn-sm no-print">
+    <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l7 7m-7-7l7-7"/></svg>
+    <span class="hidden sm:inline">Workspace</span>
+  </a>
+  <button type="button" onclick="window.print()" class="btn btn-primary btn-sm no-print">
+    <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H9v4a2 2 0 002 2zM7 9V5a2 2 0 012-2h6a2 2 0 012 2v4"/></svg>
+    <span>Print</span>
+  </button>
+{% endblock %}
 
-      <div class="flex items-center space-x-3">
-        <a href="{% url 'portal:dashboard' %}"
-           class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all flex items-center space-x-1.5">
-          <span>&larr;</span>
-          <span>Workspace</span>
-        </a>
-        <button type="button" onclick="window.print()"
-                class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition-all flex items-center space-x-1.5">
-          <span>🖨️</span>
-          <span>Print</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-[95rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
-    <div class="pb-6 border-b border-slate-200 no-print">
-      <div class="flex items-center space-x-2">
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-sky-100 text-sky-800 border border-sky-300">
-          Master Sheet
-        </span>
-        <h2 class="text-2xl font-black text-slate-900 tracking-tight">
-          {{ class_arm.school_class.name }} ({{ class_arm.arm_name }}) Broadsheet
-        </h2>
-      </div>
-      <p class="text-xs text-slate-500 mt-1">
+{% block page %}
+  <!-- Screen-only heading -->
+  <div class="section-head mb-5 no-print">
+    <div class="min-w-0">
+      <span class="eyebrow mb-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span> Master Sheet
+      </span>
+      <h1 class="page-title">{{ class_arm.school_class.name }} ({{ class_arm.arm_name }}) Broadsheet</h1>
+      <p class="page-sub">
         All subjects with each pupil's 1st CA, 2nd CA, Exam and subject total, plus the cumulative total, average,
         {% if show_positions %}class position and {% endif %}overall grade for {{ term_session }}.
       </p>
     </div>
+  </div>
 
-    <div class="broadsheet-card mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <!-- Sheet header -->
-      <div class="px-6 py-5 border-b border-slate-200 bg-slate-50">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 class="text-lg font-black text-slate-900">{{ school.name|default:"CALI SCHOOLS" }}</h3>
-            <p class="text-xs text-slate-500">{{ class_arm.school_class.level_group.name }} &bull; {{ class_arm.school_class.name }} ({{ class_arm.arm_name }})</p>
-            {% if school.address %}<p class="text-[11px] text-slate-400 mt-0.5">{{ school.address }}</p>{% endif %}
-          </div>
-          <div class="text-left sm:text-right">
-            <p class="text-xs font-black text-slate-700">{{ term_session }}</p>
-            <p class="text-[11px] text-slate-500">Form Teacher: <span class="font-bold">{{ class_arm.class_teacher.get_full_name|default:"Unassigned" }}</span></p>
-            <p class="text-[11px] text-slate-500">{{ student_count }} Pupil{{ student_count|pluralize }} &bull; {{ sheets|length }} Subject{{ sheets|length|pluralize }}</p>
-          </div>
-        </div>
+  <div class="card broadsheet-card">
+    <!-- Sheet masthead -->
+    <div class="card-head bg-slate-50">
+      <div>
+        <h3 class="text-lg font-black text-slate-900">{{ school.name|default:"CALI SCHOOLS" }}</h3>
+        <p class="text-xs text-slate-500">{{ class_arm.school_class.level_group.name }} &bull; {{ class_arm.school_class.name }} ({{ class_arm.arm_name }})</p>
+        {% if school.address %}<p class="text-[11px] text-slate-400 mt-0.5">{{ school.address }}</p>{% endif %}
+      </div>
+      <div class="text-left sm:text-right">
+        <p class="text-xs font-black text-slate-700">{{ term_session }}</p>
+        <p class="text-[11px] text-slate-500">Form Teacher: <span class="font-bold">{{ class_arm.class_teacher.get_full_name|default:"Unassigned" }}</span></p>
+        <p class="text-[11px] text-slate-500">{{ student_count }} Pupil{{ student_count|pluralize }} &bull; {{ sheets|length }} Subject{{ sheets|length|pluralize }}</p>
+      </div>
+    </div>
+
+    {% if sheets and rows %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th rowspan="2" class="text-center align-middle sticky left-0 z-10">#</th>
+              <th rowspan="2" class="align-middle sticky left-0 z-10 min-w-[200px]">Pupil / Student</th>
+              {% for sheet in sheets %}
+                <th colspan="4" class="text-center border-l-2 border-slate-200" title="{{ sheet.subject.name }}">
+                  {{ sheet.subject.code|default:sheet.subject.name }}
+                </th>
+              {% endfor %}
+              <th rowspan="2" class="text-center align-middle border-l-2 border-slate-200">Grand<br>Total</th>
+              <th rowspan="2" class="text-center align-middle">Avg</th>
+              {% if show_positions %}
+                <th rowspan="2" class="text-center align-middle">Pos</th>
+              {% endif %}
+              <th rowspan="2" class="text-center align-middle">Grade</th>
+            </tr>
+            <tr>
+              {% for sheet in sheets %}
+                <th class="text-center border-l-2 border-slate-200">1st CA</th>
+                <th class="text-center">2nd CA</th>
+                <th class="text-center">Exam</th>
+                <th class="text-center">Total</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr class="text-xs">
+                <td class="text-center font-mono text-slate-400 sticky left-0 bg-white">{{ forloop.counter }}</td>
+                <td class="sticky left-0 bg-white">
+                  <div class="font-extrabold text-slate-900 whitespace-nowrap">{{ row.student.user.get_full_name }}</div>
+                  <div class="text-[10px] text-slate-400 font-mono">{{ row.student.admission_number }}</div>
+                </td>
+                {% for cell in row.cells %}
+                  {% if cell.total is not None %}
+                    <td class="text-center font-mono text-slate-600 border-l-2 border-slate-100">{{ cell.ca1 }}</td>
+                    <td class="text-center font-mono text-slate-600">{{ cell.ca2 }}</td>
+                    <td class="text-center font-mono text-slate-600">{{ cell.exam }}</td>
+                    <td class="text-center font-bold font-mono text-slate-900 bg-slate-50">{{ cell.total }}</td>
+                  {% else %}
+                    <td class="text-center text-slate-300 border-l-2 border-slate-100">—</td>
+                    <td class="text-center text-slate-300">—</td>
+                    <td class="text-center text-slate-300">—</td>
+                    <td class="text-center text-slate-300 bg-slate-50">—</td>
+                  {% endif %}
+                {% endfor %}
+                <td class="text-center font-black text-slate-900 font-mono bg-sky-50/50 border-l-2 border-slate-100">{{ row.total }}</td>
+                <td class="text-center font-black text-sky-700 font-mono bg-sky-50/50">{{ row.average }}</td>
+                {% if show_positions %}
+                  <td class="text-center font-black text-indigo-700 bg-sky-50/50">{{ row.position }}</td>
+                {% endif %}
+                <td class="text-center bg-emerald-50/50">
+                  <span class="badge {% if row.grade == 'F' or row.grade == 'F9' %}badge-danger{% else %}badge-success{% endif %}">
+                    {{ row.grade }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
 
-      {% if sheets and rows %}
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-[10px] font-black uppercase text-slate-600 tracking-wider">
-                <th rowspan="2" class="py-2 px-3 border-b border-r border-slate-200 sticky left-0 bg-slate-100 z-10 text-center align-middle">#</th>
-                <th rowspan="2" class="py-2 px-3 border-b border-r border-slate-200 sticky left-0 bg-slate-100 z-10 min-w-[200px] align-middle">Pupil / Student</th>
-                {% for sheet in sheets %}
-                  <th colspan="4" class="py-2 px-2 border-b border-l-2 border-slate-200 text-center bg-slate-50" title="{{ sheet.subject.name }}">
-                    {{ sheet.subject.code|default:sheet.subject.name }}
-                  </th>
-                {% endfor %}
-                <th rowspan="2" class="py-2 px-3 border-b border-l-2 border-slate-200 text-center bg-sky-50 align-middle">Grand<br>Total</th>
-                <th rowspan="2" class="py-2 px-3 border-b border-slate-200 text-center bg-sky-50 align-middle">Avg</th>
-                {% if show_positions %}
-                  <th rowspan="2" class="py-2 px-3 border-b border-slate-200 text-center bg-sky-50 align-middle">Pos</th>
-                {% endif %}
-                <th rowspan="2" class="py-2 px-3 border-b border-slate-200 text-center bg-emerald-50 align-middle">Grade</th>
-              </tr>
-              <tr class="bg-slate-50 text-[9px] font-bold uppercase text-slate-500 tracking-wide">
-                {% for sheet in sheets %}
-                  <th class="py-1.5 px-1 border-b border-slate-200 text-center border-l-2 border-slate-200">1st CA</th>
-                  <th class="py-1.5 px-1 border-b border-slate-200 text-center">2nd CA</th>
-                  <th class="py-1.5 px-1 border-b border-slate-200 text-center">Exam</th>
-                  <th class="py-1.5 px-1 border-b border-slate-200 text-center bg-slate-100">Total</th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              {% for row in rows %}
-                <tr class="hover:bg-slate-50/80 transition-colors text-xs">
-                  <td class="py-2.5 px-3 text-center font-mono text-slate-400 sticky left-0 bg-white">{{ forloop.counter }}</td>
-                  <td class="py-2.5 px-3 sticky left-0 bg-white">
-                    <div class="font-extrabold text-slate-900 whitespace-nowrap">{{ row.student.user.get_full_name }}</div>
-                    <div class="text-[10px] text-slate-400 font-mono">{{ row.student.admission_number }}</div>
-                  </td>
-                  {% for cell in row.cells %}
-                    {% if cell.total is not None %}
-                      <td class="py-2.5 px-1 text-center font-mono text-slate-600 border-l-2 border-slate-100">{{ cell.ca1 }}</td>
-                      <td class="py-2.5 px-1 text-center font-mono text-slate-600">{{ cell.ca2 }}</td>
-                      <td class="py-2.5 px-1 text-center font-mono text-slate-600">{{ cell.exam }}</td>
-                      <td class="py-2.5 px-1 text-center font-bold font-mono text-slate-900 bg-slate-50">{{ cell.total }}</td>
-                    {% else %}
-                      <td class="py-2.5 px-1 text-center text-slate-300 border-l-2 border-slate-100">—</td>
-                      <td class="py-2.5 px-1 text-center text-slate-300">—</td>
-                      <td class="py-2.5 px-1 text-center text-slate-300">—</td>
-                      <td class="py-2.5 px-1 text-center text-slate-300 bg-slate-50">—</td>
-                    {% endif %}
-                  {% endfor %}
-                  <td class="py-2.5 px-3 text-center font-black text-slate-900 font-mono bg-sky-50/50">{{ row.total }}</td>
-                  <td class="py-2.5 px-3 text-center font-black text-sky-700 font-mono bg-sky-50/50">{{ row.average }}</td>
-                  {% if show_positions %}
-                    <td class="py-2.5 px-3 text-center font-black text-indigo-700 bg-sky-50/50">{{ row.position }}</td>
-                  {% endif %}
-                  <td class="py-2.5 px-3 text-center bg-emerald-50/50">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase
-                      {% if row.grade == 'F' or row.grade == 'F9' %}bg-rose-100 text-rose-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
-                      {{ row.grade }}
-                    </span>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Subject legend -->
-        <div class="px-6 py-4 border-t border-slate-100 text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
-          {% for sheet in sheets %}
-            <span><strong class="text-slate-700">{{ sheet.subject.code|default:sheet.subject.name }}</strong> — {{ sheet.subject.name }}</span>
-          {% endfor %}
-        </div>
-      {% else %}
-        <div class="p-12 text-center">
-          <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">📋</div>
-          <h3 class="text-base font-bold text-slate-900">Broadsheet Not Available Yet</h3>
-          <p class="text-xs text-slate-500 mt-1">
-            {% if not sheets %}
-              No subjects have been set up for this class arm in {{ term_session }}.
-            {% else %}
-              No pupils are currently enrolled in {{ class_arm }}.
-            {% endif %}
-          </p>
-        </div>
-      {% endif %}
-    </div>
-  </main>
-</div>
+      <!-- Subject legend -->
+      <div class="card-foot text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+        {% for sheet in sheets %}
+          <span><strong class="text-slate-700">{{ sheet.subject.code|default:sheet.subject.name }}</strong> — {{ sheet.subject.name }}</span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty border-0">
+        <div class="empty-ico"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
+        <h3>Broadsheet Not Available Yet</h3>
+        <p>
+          {% if not sheets %}
+            No subjects have been set up for this class arm in {{ term_session }}.
+          {% else %}
+            No pupils are currently enrolled in {{ class_arm }}.
+          {% endif %}
+        </p>
+      </div>
+    {% endif %}
+  </div>
 {% endblock %}

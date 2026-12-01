@@ -1,444 +1,262 @@
-{% extends 'base.html' %}
-{% block title %}Staff Workspace | CALI Schools{% endblock %}
+{% extends 'base_app.html' %}
+{% block title %}Workspace | CALI Schools{% endblock %}
 
-{% block content %}
-<div class="min-h-screen bg-slate-50 flex flex-col">
-  <!-- Staff Top Bar -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center space-x-3">
-        <img src="/static/img/cali_logo.png" alt="CALI Logo" class="w-10 h-10 object-contain">
-        <div>
-          <h1 class="text-base font-extrabold leading-none">CALI SCHOOLS</h1>
-          <p class="text-[11px] font-medium text-sky-400">Staff Gradebook Workspace</p>
+{% block page_title %}{% if is_admin_user %}Executive Console{% else %}My Gradebook{% endif %}{% endblock %}
+{% block page_sub %}{% if is_admin_user %}School academics, curriculum & approval overview{% else %}Record CA and exam scores for your subjects{% endif %}{% endblock %}
+
+{% block page_actions %}
+  {% if is_admin_user %}
+    <a href="{% url 'portal:enroll-student' %}" class="btn btn-primary btn-sm">
+      <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+      <span class="hidden sm:inline">Enroll Student</span>
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block page %}
+
+  {% if my_arms and current_term %}
+    <!-- Form Teacher Broadsheets -->
+    <div class="card mb-6 border-transparent" style="background:linear-gradient(120deg, color-mix(in srgb, var(--brand-600) 9%, var(--surface)), color-mix(in srgb, var(--gold-500) 8%, var(--surface)));">
+      <div class="card-body flex flex-wrap items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h3 class="section-title flex items-center gap-2">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>
+            My Class Broadsheet{{ my_arms|length|pluralize }}
+          </h3>
+          <p class="page-sub">Master sheet for {{ current_term }} — all subjects, totals, averages, positions and grades on one page.</p>
         </div>
-      </div>
-
-      <div class="flex items-center space-x-3">
-        <div class="text-right hidden sm:block">
-          <p class="text-xs font-bold text-white">{{ request.user.get_full_name }}</p>
-          <p class="text-[10px] text-sky-300 font-medium">{{ request.user.get_role_display }}</p>
+        <div class="flex flex-wrap gap-2">
+          {% for arm in my_arms %}
+            <a href="{% url 'results:broadsheet' current_term.id arm.id %}" class="btn btn-primary btn-sm">
+              <span>{{ arm }}</span>
+              <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </a>
+          {% endfor %}
         </div>
-
-        {% if is_admin_user or request.user.is_staff %}
-          <a href="{% url 'portal:students' %}"
-             class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all flex items-center space-x-1 border border-slate-700">
-            <span>🎓</span>
-            <span>Students</span>
-          </a>
-          <a href="{% url 'portal:teachers' %}"
-             class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
-            <span>🧑‍🏫</span>
-            <span>Teachers</span>
-          </a>
-          <a href="{% url 'portal:classes' %}"
-             class="hidden md:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
-            <span>🏫</span>
-            <span>Classes</span>
-          </a>
-          <a href="{% url 'academics:subject-bank' %}"
-             class="hidden lg:inline-flex px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition-all shadow-sm">
-            Nigerian Subject Bank
-          </a>
-          <a href="{% url 'portal:settings' %}"
-             class="hidden lg:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
-            <span>⚙️</span>
-            <span>Settings</span>
-          </a>
-          <a href="{% url 'portal:promotion' %}"
-             class="hidden lg:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
-            <span>🎓</span>
-            <span>Promotion</span>
-          </a>
-          <a href="/admin/" target="_blank"
-             class="hidden xl:inline-flex px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition-all">
-            System Console
-          </a>
-        {% endif %}
-
-        <form method="POST" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button type="submit" 
-                  class="px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all">
-            Sign Out
-          </button>
-        </form>
       </div>
     </div>
-  </header>
+  {% endif %}
 
-  <!-- Content -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+  {% if is_admin_user %}
+    <!-- ===================== ADMIN EXECUTIVE CONSOLE ===================== -->
+    <div class="section-head mb-6">
+      <div class="min-w-0">
+        <span class="eyebrow mb-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Administrator
+        </span>
+        <h1 class="page-title">School Executive Management</h1>
+        <p class="page-sub">Welcome, {{ request.user.get_full_name }}. Overview of school academics, the Nigerian curriculum subject bank, and the assessment approval queue.</p>
+      </div>
+    </div>
 
-    {% if my_arms and current_term %}
-      <!-- Form Teacher Broadsheets -->
-      <div class="mb-8 rounded-3xl border border-sky-200 bg-sky-50 p-5">
-        <div class="flex items-center justify-between flex-wrap gap-3">
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <a href="{% url 'academics:subject-bank' %}" class="action-tile tile-accent">
+        <div class="flex items-start justify-between gap-3"><span class="t-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/></svg></span><span class="t-tag">Curriculum</span></div>
+        <div class="mt-4"><h3 class="t-name">Nigerian Subject Bank</h3><p class="t-desc mt-0.5">Toggle national NERDC subjects offered</p></div>
+      </a>
+
+      <a href="{% url 'portal:teachers' %}" class="action-tile tile-info">
+        <div class="flex items-start justify-between gap-3"><span class="t-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 20v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9.5" cy="7" r="3.5"/><path d="M22 20v-2a4 4 0 00-3-3.87M16 3.13A4 4 0 0119 7a4 4 0 01-3 3.87"/></svg></span><span class="t-tag">Auto ID</span></div>
+        <div class="mt-4"><h3 class="t-name">Add Teacher</h3><p class="t-desc mt-0.5">Generate staff ID &amp; password automatically</p></div>
+      </a>
+
+      <a href="{% url 'portal:enroll-student' %}" class="action-tile tile-gold">
+        <div class="flex items-start justify-between gap-3"><span class="t-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></span><span class="t-tag">Auto No.</span></div>
+        <div class="mt-4"><h3 class="t-name">Enroll Student</h3><p class="t-desc mt-0.5">Generate admission number &amp; PIN automatically</p></div>
+      </a>
+
+      <a href="{% url 'portal:settings' %}" class="action-tile tile-plum">
+        <div class="flex items-start justify-between gap-3"><span class="t-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg></span><span class="t-tag">Branding</span></div>
+        <div class="mt-4"><h3 class="t-name">School Settings</h3><p class="t-desc mt-0.5">Motto, logo, address &amp; report-card signatures</p></div>
+      </a>
+
+      <a href="{% url 'portal:promotion' %}" class="action-tile tile-brand">
+        <div class="flex items-start justify-between gap-3"><span class="t-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5zM12 14v6m0-6L3 9m9 5l9-5M5 11v5a7 7 0 0014 0v-5"/></svg></span><span class="t-tag">Rollover</span></div>
+        <div class="mt-4"><h3 class="t-name">Promote Students</h3><p class="t-desc mt-0.5">Auto-promote a class at session end</p></div>
+      </a>
+
+      <a href="/admin/" target="_blank" rel="noopener" class="action-tile tile-ink">
+        <div class="flex items-start justify-between gap-3"><span class="t-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10l2.1 2.1M19.1 4.9l-2.1 2.1m-10 10l-2.1 2.1"/></svg></span><span class="t-tag">Restricted</span></div>
+        <div class="mt-4"><h3 class="t-name">System Console</h3><p class="t-desc mt-0.5">Manage sessions, fees &amp; advanced records</p></div>
+      </a>
+    </div>
+
+    <!-- At-a-glance stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+      <a href="{% url 'portal:students' %}" class="stat-card card-hover">
+        <div class="flex items-center justify-between">
+          <span class="stat-ico" style="background:color-mix(in srgb, var(--brand-500) 12%, transparent);color:var(--brand-600)"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5zM12 14v6m0-6L3 9m9 5l9-5M5 11v5a7 7 0 0014 0v-5"/></svg></span>
+          <span class="badge badge-info">View roster →</span>
+        </div>
+        <div class="mt-3">
+          <div class="stat-value">{{ student_count }}</div>
+          <div class="stat-label">Total Pupils &amp; Students</div>
+        </div>
+      </a>
+      <a href="{% url 'portal:classes' %}" class="stat-card card-hover">
+        <div class="flex items-center justify-between">
+          <span class="stat-ico" style="background:color-mix(in srgb, var(--accent-500) 14%, transparent);color:var(--accent-600)"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg></span>
+          <span class="badge badge-success">View classes →</span>
+        </div>
+        <div class="mt-3">
+          <div class="stat-value">{{ class_count }}</div>
+          <div class="stat-label">Academic Classes Configured</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Enrolled Students Roster -->
+    {% if recent_students %}
+      <div class="mt-10">
+        <div class="section-head mb-4">
           <div>
-            <h3 class="text-sm font-black text-sky-900 flex items-center space-x-2">
-              <span>📊</span>
-              <span>My Class Broadsheet{% if my_arms|length > 1 %}s{% endif %}</span>
-            </h3>
-            <p class="text-[11px] text-sky-700 mt-0.5">
-              Master sheet for {{ current_term }} — all subjects, totals, averages, positions and grades on one page.
-            </p>
+            <h2 class="section-title">Enrolled Pupils &amp; Students</h2>
+            <p class="page-sub">Active profiles, class arm, guardian contacts and terminal report cards.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            {% for arm in my_arms %}
-              <a href="{% url 'results:broadsheet' current_term.id arm.id %}"
-                 class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all flex items-center space-x-1.5">
-                <span>{{ arm }}</span>
-                <span>&rarr;</span>
-              </a>
-            {% endfor %}
+          <a href="{% url 'portal:students' %}" class="btn btn-outline btn-sm">
+            <span>Full directory ({{ student_count }})</span>
+            <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Pupil / Student</th>
+                  <th>Admission No</th>
+                  <th>Class Arm</th>
+                  <th>Guardian / Parent</th>
+                  <th>Fee Clearance</th>
+                  <th class="text-right">Terminal Report</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for student in recent_students %}
+                  <tr>
+                    <td>
+                      <div class="flex items-center gap-3">
+                        <div class="avatar">{{ student.user.first_name|slice:":1" }}{{ student.user.last_name|slice:":1" }}</div>
+                        <div>
+                          <div class="cell-strong">{{ student.user.get_full_name }}</div>
+                          <div class="text-[11px] text-slate-400">{{ student.get_gender_display }} &bull; {{ student.current_arm.school_class.level_group.name }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span class="mono-tag">{{ student.admission_number }}</span></td>
+                    <td class="cell-strong">{{ student.current_arm.school_class.name }} ({{ student.current_arm.arm_name }})</td>
+                    <td>
+                      {% with parent_link=student.parents.first %}
+                        {% if parent_link %}
+                          <div class="cell-strong">{{ parent_link.parent.get_full_name }}</div>
+                          <div class="text-[11px] text-slate-500 font-mono">{{ parent_link.parent.phone_number|default:parent_link.parent.email }}</div>
+                        {% else %}
+                          <span class="text-slate-400 italic">None</span>
+                        {% endif %}
+                      {% endwith %}
+                    </td>
+                    <td>
+                      {% if student.fee_status_record and student.fee_status_record.has_cleared_fees %}
+                        <span class="badge badge-success">Cleared</span>
+                      {% else %}
+                        <span class="badge badge-warning">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-right">
+                      {% if current_term %}
+                        <a href="{% url 'results:view-report' current_term.id student.id %}" class="btn btn-dark btn-sm">
+                          <span>View report</span>
+                          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </a>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     {% endif %}
 
-    {% if is_admin_user %}
-      <!-- School Admin Executive Command Center -->
-      <div class="mb-10">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
+    <!-- All School Score Sheets -->
+    {% if all_sheets %}
+      <div class="mt-10">
+        <div class="section-head mb-4">
           <div>
-            <div class="flex items-center space-x-2">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
-                Administrator
-              </span>
-              <h2 class="text-2xl font-black text-slate-900 tracking-tight">School Executive Management Console</h2>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              Welcome, {{ request.user.get_full_name }}. Overview of school academics, Nigerian curriculum subject bank, and assessment approval queue.
-            </p>
+            <h2 class="section-title">All School Score Sheets</h2>
+            <p class="page-sub">Master approval queue across every class arm and subject.</p>
           </div>
-
-          {% if current_term %}
-            <div class="inline-flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-2xl">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span class="text-xs font-bold text-emerald-900 font-mono">{{ current_term }}</span>
-            </div>
-          {% endif %}
+          <span class="pill">{{ all_sheets.count }} active</span>
         </div>
-
-        <!-- Admin Quick Actions Bar -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-          <!-- Action 1: Nigerian Subject Bank -->
-          <a href="{% url 'academics:subject-bank' %}" 
-             class="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">🇳🇬</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Curriculum</span>
-            </div>
-            <div class="mt-4">
-              <h3 class="text-sm font-black">Nigerian Subject Bank</h3>
-              <p class="text-[11px] text-emerald-100 mt-0.5">Toggle national NERDC subjects offered</p>
-            </div>
-          </a>
-
-          <!-- Action 2: Add Teacher (Auto ID & Password) -->
-          <a href="{% url 'portal:teachers' %}"
-             class="p-5 rounded-2xl bg-gradient-to-br from-sky-600 to-indigo-700 text-white shadow-lg shadow-sky-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">🧑‍🏫</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Auto ID</span>
-            </div>
-            <div class="mt-4">
-              <h3 class="text-sm font-black">Add Teacher</h3>
-              <p class="text-[11px] text-sky-100 mt-0.5">Generate staff ID &amp; password automatically</p>
-            </div>
-          </a>
-
-          <!-- Action 3: Enroll Student (Auto Admission No & PIN) -->
-          <a href="{% url 'portal:enroll-student' %}"
-             class="p-5 rounded-2xl bg-gradient-to-br from-amber-600 to-orange-700 text-white shadow-lg shadow-amber-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">📝</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Auto No.</span>
-            </div>
-            <div class="mt-4">
-              <h3 class="text-sm font-black">Enroll Student</h3>
-              <p class="text-[11px] text-amber-100 mt-0.5">Generate admission number &amp; PIN automatically</p>
-            </div>
-          </a>
-
-          <!-- Action 4: System Console -->
-          <a href="/admin/" target="_blank"
-             class="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-lg shadow-slate-900/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">⚙️</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Restricted</span>
-            </div>
-            <div class="mt-4">
-              <h3 class="text-sm font-black">System Console</h3>
-              <p class="text-[11px] text-slate-300 mt-0.5">Manage sessions, fees, and advanced records</p>
-            </div>
-          </a>
-
-          <!-- Action 5: School Settings (Branding & Signatures) -->
-          <a href="{% url 'portal:settings' %}"
-             class="p-5 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white shadow-lg shadow-indigo-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">🏫</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Branding</span>
-            </div>
-            <div class="mt-4">
-              <h3 class="text-sm font-black">School Settings</h3>
-              <p class="text-[11px] text-indigo-100 mt-0.5">Motto, logo, address &amp; report-card signatures</p>
-            </div>
-          </a>
-
-          <!-- Action 6: End-of-Session Promotion -->
-          <a href="{% url 'portal:promotion' %}"
-             class="p-5 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-700 text-white shadow-lg shadow-violet-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">🎓</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Rollover</span>
-            </div>
-            <div class="mt-4">
-              <h3 class="text-sm font-black">Promote Students</h3>
-              <p class="text-[11px] text-violet-100 mt-0.5">Auto-promote a class at session end, with manual override</p>
-            </div>
-          </a>
-
-          <!-- Stat 1: Total Enrolled Students (Clickable Link to Student Directory) -->
-          <a href="{% url 'portal:students' %}" 
-             class="group p-5 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-lg hover:border-sky-400 hover:scale-[1.02] transition-all flex flex-col justify-between cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl group-hover:scale-110 transition-transform">🎓</span>
-              <span class="px-2 py-0.5 bg-sky-50 text-sky-600 text-[10px] font-black rounded-full uppercase group-hover:bg-sky-600 group-hover:text-white transition-colors">
-                View Roster &rarr;
-              </span>
-            </div>
-            <div class="mt-3">
-              <div class="text-2xl font-black font-mono text-slate-900 group-hover:text-sky-600 transition-colors">{{ student_count }}</div>
-              <p class="text-[11px] font-semibold text-slate-600 mt-0.5">Total Pupils & Students</p>
-              <p class="text-[10px] font-bold text-sky-500 mt-1 flex items-center space-x-1">
-                <span>Click to view student list</span>
-              </p>
-            </div>
-          </a>
-
-          <!-- Stat 2: Total Classes (Clickable Link to Classes Directory) -->
-          <a href="{% url 'portal:classes' %}" 
-             class="group p-5 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-lg hover:border-emerald-400 hover:scale-[1.02] transition-all flex flex-col justify-between cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl group-hover:scale-110 transition-transform">🏫</span>
-              <span class="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-[10px] font-black rounded-full uppercase group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                View Classes &rarr;
-              </span>
-            </div>
-            <div class="mt-3">
-              <div class="text-2xl font-black font-mono text-slate-900 group-hover:text-emerald-600 transition-colors">{{ class_count }}</div>
-              <p class="text-[11px] font-semibold text-slate-600 mt-0.5">Academic Classes Configured</p>
-              <p class="text-[10px] font-bold text-emerald-500 mt-1 flex items-center space-x-1">
-                <span>Click to view arms & teachers</span>
-              </p>
-            </div>
-          </a>
-        </div>
-
-        <!-- Enrolled Students Roster (Immediate Inline View for School Admin) -->
-        {% if recent_students %}
-          <div class="mt-10">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="text-lg font-black text-slate-900">Enrolled Pupils & Students</h3>
-                <p class="text-xs text-slate-500">Active student profiles, current class arm, guardian contacts, and terminal report cards.</p>
-              </div>
-              <a href="{% url 'portal:students' %}" 
-                 class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all flex items-center space-x-1">
-                <span>Full Directory ({{ student_count }})</span>
-                <span>&rarr;</span>
-              </a>
-            </div>
-
-            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                  <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">
-                      <th class="py-3.5 px-6">Pupil / Student</th>
-                      <th class="py-3.5 px-6">Admission No</th>
-                      <th class="py-3.5 px-6">Class Arm</th>
-                      <th class="py-3.5 px-6">Guardian / Parent</th>
-                      <th class="py-3.5 px-6">Fee Clearance</th>
-                      <th class="py-3.5 px-6 text-right">Terminal Report</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100 text-xs">
-                    {% for student in recent_students %}
-                      <tr class="hover:bg-slate-50/80 transition-colors">
-                        <td class="py-3.5 px-6">
-                          <div class="flex items-center space-x-3">
-                            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shadow-sm">
-                              {{ student.user.first_name|slice:":1" }}{{ student.user.last_name|slice:":1" }}
-                            </div>
-                            <div>
-                              <div class="font-extrabold text-slate-900">{{ student.user.get_full_name }}</div>
-                              <div class="text-[11px] text-slate-400">{{ student.get_gender_display }} &bull; {{ student.current_arm.school_class.level_group.name }}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td class="py-3.5 px-6">
-                          <span class="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-xs">
-                            {{ student.admission_number }}
-                          </span>
-                        </td>
-                        <td class="py-3.5 px-6 font-semibold text-slate-800">
-                          {{ student.current_arm.school_class.name }} ({{ student.current_arm.arm_name }})
-                        </td>
-                        <td class="py-3.5 px-6">
-                          {% with parent_link=student.parents.first %}
-                            {% if parent_link %}
-                              <div class="font-bold text-slate-800">{{ parent_link.parent.get_full_name }}</div>
-                              <div class="text-[10px] text-slate-500 font-mono">{{ parent_link.parent.phone_number|default:parent_link.parent.email }}</div>
-                            {% else %}
-                              <span class="text-slate-400 italic">None</span>
-                            {% endif %}
-                          {% endwith %}
-                        </td>
-                        <td class="py-3.5 px-6">
-                          {% if student.fee_status_record and student.fee_status_record.has_cleared_fees %}
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
-                              Cleared
-                            </span>
-                          {% else %}
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-amber-900">
-                              Pending
-                            </span>
-                          {% endif %}
-                        </td>
-                        <td class="py-3.5 px-6 text-right">
-                          {% if current_term %}
-                            <a href="{% url 'results:view-report' current_term.id student.id %}"
-                               class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm">
-                              <span>View Report</span>
-                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                              </svg>
-                            </a>
-                          {% endif %}
-                        </td>
-                      </tr>
-                    {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        {% endif %}
-
-        <!-- All School Sheets Overview for Admin -->
-        {% if all_sheets %}
-          <div class="mt-10">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-lg font-black text-slate-900">All School Score Sheets (Master Approval Queue)</h3>
-              <span class="text-xs font-bold text-slate-500">{{ all_sheets.count }} Sheets Active</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {% for sheet in all_sheets %}
-                <div class="bg-white rounded-3xl p-6 shadow-sm hover:shadow-md border border-slate-200 transition-all flex flex-col justify-between">
-                  <div>
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                      <span class="text-xs font-mono font-bold text-slate-400">{{ sheet.class_arm.school_class.level_group.name }}</span>
-                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase
-                        {% if sheet.status == 'APPROVED' %}bg-emerald-100 text-emerald-800
-                        {% elif sheet.status == 'SUBMITTED' %}bg-blue-100 text-blue-800
-                        {% elif sheet.status == 'REVIEWED' %}bg-indigo-100 text-indigo-800
-                        {% else %}bg-amber-100 text-amber-800{% endif %}">
-                        {{ sheet.get_status_display }}
-                      </span>
-                    </div>
-
-                    <h3 class="text-lg font-black text-slate-900 mt-3">{{ sheet.subject.name }}</h3>
-                    <p class="text-xs text-slate-600 font-semibold mt-0.5">Class: <span class="font-bold text-slate-800">{{ sheet.class_arm }}</span></p>
-                    <p class="text-xs text-slate-500 mt-1">Teacher: <span class="font-bold text-slate-700">{{ sheet.teacher.get_full_name|default:"Unassigned" }}</span></p>
-                  </div>
-
-                  <div class="pt-5 mt-4 border-t border-slate-100">
-                    <a href="{% url 'assessments:sheet-detail' sheet.id %}"
-                       class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all">
-                      <span>Inspect Sheet & Approve</span>
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                      </svg>
-                    </a>
-                  </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {% for sheet in all_sheets %}
+            <div class="card card-hover flex flex-col">
+              <div class="card-body flex-1">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <span class="text-[11px] font-mono font-bold text-slate-400">{{ sheet.class_arm.school_class.level_group.name }}</span>
+                  <span class="badge {% if sheet.status == 'APPROVED' %}badge-success{% elif sheet.status == 'SUBMITTED' %}badge-info{% elif sheet.status == 'REVIEWED' %}badge-brand{% else %}badge-warning{% endif %}">{{ sheet.get_status_display }}</span>
                 </div>
-              {% endfor %}
-            </div>
-          </div>
-        {% endif %}
-      </div>
-    {% else %}
-      <!-- Standard Teacher View -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Assigned Teacher Score Sheets</h2>
-          <p class="text-xs text-slate-500 mt-1">
-            Select a subject sheet below to record continuous assessment (CA) and Exam scores.
-          </p>
-        </div>
-
-        {% if current_term %}
-          <div class="inline-flex items-center space-x-2 bg-sky-50 border border-sky-200 px-4 py-2 rounded-2xl">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span class="text-xs font-bold text-sky-900 font-mono">{{ current_term }}</span>
-          </div>
-        {% endif %}
-      </div>
-
-      <!-- Teacher's Own Score Sheets -->
-      <div class="mt-8">
-        {% with sheets=request.user.score_sheets.all %}
-          {% if sheets %}
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {% for sheet in sheets %}
-                <div class="bg-white rounded-3xl p-6 shadow-sm hover:shadow-md border border-slate-200 transition-all flex flex-col justify-between">
-                  <div>
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                      <span class="text-xs font-mono font-bold text-slate-400">{{ sheet.class_arm.school_class.level_group.name }}</span>
-                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase
-                        {% if sheet.status == 'APPROVED' %}bg-emerald-100 text-emerald-800
-                        {% elif sheet.status == 'SUBMITTED' %}bg-blue-100 text-blue-800
-                        {% elif sheet.status == 'REVIEWED' %}bg-indigo-100 text-indigo-800
-                        {% else %}bg-amber-100 text-amber-800{% endif %}">
-                        {{ sheet.get_status_display }}
-                      </span>
-                    </div>
-
-                    <h3 class="text-lg font-black text-slate-900 mt-3">{{ sheet.subject.name }}</h3>
-                    <p class="text-xs text-slate-600 font-semibold mt-0.5">Class: {{ sheet.class_arm }}</p>
-                    <p class="text-xs text-slate-400 mt-2">Pupils Enrolled: {{ sheet.scores.count }}</p>
-                  </div>
-
-                  <div class="pt-5 mt-4 border-t border-slate-100">
-                    <a href="{% url 'assessments:sheet-detail' sheet.id %}"
-                       class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all">
-                      <span>Open Gradebook</span>
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                      </svg>
-                    </a>
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="bg-white rounded-3xl p-12 text-center max-w-lg mx-auto border border-slate-200">
-              <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
-                📋
+                <h3 class="text-base font-extrabold text-slate-900 mt-3">{{ sheet.subject.name }}</h3>
+                <p class="text-xs text-slate-600 font-semibold mt-0.5">Class: <span class="font-bold text-slate-800">{{ sheet.class_arm }}</span></p>
+                <p class="text-xs text-slate-500 mt-1">Teacher: <span class="font-bold text-slate-700">{{ sheet.teacher.get_full_name|default:"Unassigned" }}</span></p>
               </div>
-              <h3 class="text-base font-bold text-slate-900">No Sheets Currently Assigned</h3>
-              <p class="text-xs text-slate-500 mt-1">
-                Your teacher account has not yet been assigned to a class arm for this term. Please contact the Exam Officer or School Principal.
-              </p>
+              <div class="card-foot">
+                <a href="{% url 'assessments:sheet-detail' sheet.id %}" class="btn btn-dark btn-block">
+                  <span>Inspect &amp; approve</span>
+                  <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </a>
+              </div>
             </div>
-          {% endif %}
-        {% endwith %}
+          {% endfor %}
+        </div>
       </div>
     {% endif %}
 
-  </main>
-</div>
+  {% else %}
+    <!-- ===================== STANDARD TEACHER VIEW ===================== -->
+    <div class="section-head mb-6">
+      <div>
+        <span class="eyebrow mb-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Teacher</span>
+        <h1 class="page-title">Assigned Score Sheets</h1>
+        <p class="page-sub">Select a subject sheet below to record continuous assessment (CA) and exam scores.</p>
+      </div>
+    </div>
+
+    {% with sheets=request.user.score_sheets.all %}
+      {% if sheets %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {% for sheet in sheets %}
+            <div class="card card-hover flex flex-col">
+              <div class="card-body flex-1">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <span class="text-[11px] font-mono font-bold text-slate-400">{{ sheet.class_arm.school_class.level_group.name }}</span>
+                  <span class="badge {% if sheet.status == 'APPROVED' %}badge-success{% elif sheet.status == 'SUBMITTED' %}badge-info{% elif sheet.status == 'REVIEWED' %}badge-brand{% else %}badge-warning{% endif %}">{{ sheet.get_status_display }}</span>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900 mt-3">{{ sheet.subject.name }}</h3>
+                <p class="text-xs text-slate-600 font-semibold mt-0.5">Class: {{ sheet.class_arm }}</p>
+                <p class="text-xs text-slate-400 mt-2">Pupils enrolled: {{ sheet.scores.count }}</p>
+              </div>
+              <div class="card-foot">
+                <a href="{% url 'assessments:sheet-detail' sheet.id %}" class="btn btn-dark btn-block">
+                  <span>Open gradebook</span>
+                  <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty max-w-lg mx-auto">
+          <div class="empty-ico"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
+          <h3>No Sheets Currently Assigned</h3>
+          <p>Your teacher account has not yet been assigned to a class arm for this term. Please contact the Exam Officer or School Principal.</p>
+        </div>
+      {% endif %}
+    {% endwith %}
+  {% endif %}
+
 {% endblock %}

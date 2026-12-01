@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b141d">
   <title>{% block title %}CALI Schools Portal{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- Tailwind CSS CDN (with custom theme extensions) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -12,14 +17,70 @@
       darkMode: 'class',
       theme: {
         extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            display: ['"Fraunces"', 'Georgia', 'serif'],
+            serif: ['"Fraunces"', 'Georgia', 'Times New Roman', 'serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
           colors: {
             cali: {
-              navy: '#0f172a',
-              emerald: '#10b981',
-              gold: '#f59e0b',
-              sky: '#0284c7',
-              coral: '#f43f5e'
-            }
+              navy: '#111d28',
+              emerald: '#256b41',
+              gold: '#c1922f',
+              sky: '#2b6cb0',
+              coral: '#a8303c'
+            },
+            brand: {
+              50: '#edf5f2', 100: '#d5e8e2', 200: '#aad1c6', 300: '#7bb6a6',
+              400: '#4c9a86', 500: '#1f7d68', 600: '#0e6b5c', 700: '#0b564a',
+              800: '#0a453c', 900: '#093830', 950: '#062a24'
+            },
+            ink: {
+              600: '#20303f', 700: '#182633', 800: '#111d28', 900: '#0b141d'
+            },
+            gold: {
+              50: '#fbf6e9', 100: '#f5ead0', 200: '#ecd9a5', 300: '#e0c374',
+              400: '#d9b25e', 500: '#c1922f', 600: '#a47a24', 700: '#83601d',
+              800: '#634813', 900: '#43300c'
+            },
+            /* ------------------------------------------------------------------
+               PALETTE HARMONISATION — the templates were authored against the
+               default Tailwind palette (slate / sky / indigo / emerald / amber
+               …). Overriding those keys here re-skins every existing utility
+               class to the CALI identity in one move (and keeps hover / dark
+               cascade correct). Greys become warm paper-ink; the whole "blue"
+               family collapses into pine-teal; greens, golds and reds align.
+               ------------------------------------------------------------------ */
+            slate:   { 50:'#f6f4ef', 100:'#ebe6da', 200:'#ddd7c9', 300:'#c9c2b2', 400:'#a8a192', 500:'#847d6d', 600:'#615b50', 700:'#46413a', 800:'#2b3440', 900:'#161f28' },
+            gray:    { 50:'#f6f4ef', 100:'#ebe6da', 200:'#ddd7c9', 300:'#c9c2b2', 400:'#a8a192', 500:'#847d6d', 600:'#615b50', 700:'#46413a', 800:'#2b3440', 900:'#161f28' },
+            zinc:    { 50:'#f6f4ef', 100:'#ebe6da', 200:'#ddd7c9', 300:'#c9c2b2', 400:'#a8a192', 500:'#847d6d', 600:'#615b50', 700:'#46413a', 800:'#2b3440', 900:'#161f28' },
+            neutral: { 50:'#f6f4ef', 100:'#ebe6da', 200:'#ddd7c9', 300:'#c9c2b2', 400:'#a8a192', 500:'#847d6d', 600:'#615b50', 700:'#46413a', 800:'#2b3440', 900:'#161f28' },
+            stone:   { 50:'#f6f4ef', 100:'#ebe6da', 200:'#ddd7c9', 300:'#c9c2b2', 400:'#a8a192', 500:'#847d6d', 600:'#615b50', 700:'#46413a', 800:'#2b3440', 900:'#161f28' },
+            sky:     { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            blue:    { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            indigo:  { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            violet:  { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            cyan:    { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            purple:  { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            teal:    { 50:'#edf5f2', 100:'#d5e8e2', 200:'#aad1c6', 300:'#7bb6a6', 400:'#4c9a86', 500:'#1f7d68', 600:'#0e6b5c', 700:'#0b564a', 800:'#0a453c', 900:'#093830' },
+            emerald: { 50:'#eef5f0', 100:'#d8ebdd', 200:'#b1d7bb', 300:'#83bd92', 400:'#4f9e64', 500:'#2f7d4f', 600:'#256b41', 700:'#1d5533', 800:'#17422a', 900:'#123221' },
+            green:   { 50:'#eef5f0', 100:'#d8ebdd', 200:'#b1d7bb', 300:'#83bd92', 400:'#4f9e64', 500:'#2f7d4f', 600:'#256b41', 700:'#1d5533', 800:'#17422a', 900:'#123221' },
+            lime:    { 50:'#eef5f0', 100:'#d8ebdd', 200:'#b1d7bb', 300:'#83bd92', 400:'#4f9e64', 500:'#2f7d4f', 600:'#256b41', 700:'#1d5533', 800:'#17422a', 900:'#123221' },
+            amber:   { 50:'#fbf6e9', 100:'#f5ead0', 200:'#ecd9a5', 300:'#e0c374', 400:'#d9b25e', 500:'#c1922f', 600:'#a47a24', 700:'#83601d', 800:'#634813', 900:'#43300c' },
+            yellow:  { 50:'#fbf6e9', 100:'#f5ead0', 200:'#ecd9a5', 300:'#e0c374', 400:'#d9b25e', 500:'#c1922f', 600:'#a47a24', 700:'#83601d', 800:'#634813', 900:'#43300c' },
+            orange:  { 50:'#fbf6e9', 100:'#f5ead0', 200:'#ecd9a5', 300:'#e0c374', 400:'#d9b25e', 500:'#c1922f', 600:'#a47a24', 700:'#83601d', 800:'#634813', 900:'#43300c' },
+            rose:    { 50:'#fbeeef', 100:'#f6dde0', 200:'#ecc2c7', 300:'#dd9aa2', 400:'#c96b76', 500:'#a8303c', 600:'#8c2733', 700:'#731f29', 800:'#5a181f', 900:'#401115' },
+            red:     { 50:'#fbeeef', 100:'#f6dde0', 200:'#ecc2c7', 300:'#dd9aa2', 400:'#c96b76', 500:'#a8303c', 600:'#8c2733', 700:'#731f29', 800:'#5a181f', 900:'#401115' },
+            pink:    { 50:'#fbeeef', 100:'#f6dde0', 200:'#ecc2c7', 300:'#dd9aa2', 400:'#c96b76', 500:'#a8303c', 600:'#8c2733', 700:'#731f29', 800:'#5a181f', 900:'#401115' }
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(35,30,20,.05), 0 1px 3px rgba(35,30,20,.05)',
+            'card-hover': '0 4px 14px -6px rgba(35,30,20,.12), 0 2px 4px -2px rgba(35,30,20,.06)',
+            lift: '0 14px 34px -14px rgba(35,30,20,.20)'
+          },
+          borderRadius: {
+            '4xl': '2rem'
           },
           keyframes: {
             float: {
@@ -63,43 +124,43 @@
 
   <!-- Dark mode theme (remaps the common light utility classes) -->
   <style id="cali-dark-theme">
-    .dark body { background-color: #0b1120; color: #e2e8f0; }
+    .dark body { background-color: #0b121a; color: #eaeef1; }
     /* Surfaces */
-    .dark .bg-white { background-color: #0f172a; }
-    .dark .bg-slate-50 { background-color: #0b1120; }
-    .dark .bg-slate-50\/50 { background-color: rgba(15, 23, 42, .5); }
-    .dark .bg-slate-50\/80 { background-color: rgba(15, 23, 42, .8); }
-    .dark .bg-slate-100 { background-color: #1e293b; }
-    .dark .bg-slate-200 { background-color: #1e293b; }
-    .dark .hover\:bg-slate-50:hover { background-color: #111c33; }
-    .dark .hover\:bg-slate-50\/80:hover { background-color: rgba(30, 41, 59, .6); }
-    .dark .hover\:bg-slate-100:hover { background-color: #1e293b; }
+    .dark .bg-white { background-color: #111c26; }
+    .dark .bg-slate-50 { background-color: #0b121a; }
+    .dark .bg-slate-50\/50 { background-color: rgba(22, 34, 46, .5); }
+    .dark .bg-slate-50\/80 { background-color: rgba(22, 34, 46, .8); }
+    .dark .bg-slate-100 { background-color: #16222e; }
+    .dark .bg-slate-200 { background-color: #1c2a37; }
+    .dark .hover\:bg-slate-50:hover { background-color: #16222e; }
+    .dark .hover\:bg-slate-50\/80:hover { background-color: rgba(28, 42, 55, .6); }
+    .dark .hover\:bg-slate-100:hover { background-color: #1c2a37; }
     /* Text */
-    .dark .text-slate-900 { color: #f1f5f9; }
-    .dark .text-slate-800 { color: #e2e8f0; }
-    .dark .text-slate-700 { color: #cbd5e1; }
-    .dark .text-slate-600 { color: #94a3b8; }
-    .dark .text-slate-500 { color: #94a3b8; }
-    .dark .text-slate-400 { color: #64748b; }
-    .dark .text-slate-300 { color: #cbd5e1; }
+    .dark .text-slate-900 { color: #f3f5f7; }
+    .dark .text-slate-800 { color: #eaeef1; }
+    .dark .text-slate-700 { color: #cdd5db; }
+    .dark .text-slate-600 { color: #a6b1bb; }
+    .dark .text-slate-500 { color: #93a0aa; }
+    .dark .text-slate-400 { color: #6f7c87; }
+    .dark .text-slate-300 { color: #cdd5db; }
     /* Borders & dividers */
-    .dark .border-slate-200 { border-color: #1e293b; }
-    .dark .border-slate-100 { border-color: #1e293b; }
-    .dark .border-slate-300 { border-color: #334155; }
-    .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
-    .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
+    .dark .border-slate-200 { border-color: #26343f; }
+    .dark .border-slate-100 { border-color: #1c2a37; }
+    .dark .border-slate-300 { border-color: #3a4a57; }
+    .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1c2a37; }
+    .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #26343f; }
     /* Form controls */
-    .dark input, .dark select, .dark textarea { color: #e2e8f0; }
-    .dark input::placeholder, .dark textarea::placeholder { color: #64748b; }
-    .dark input, .dark select, .dark textarea { background-color: #0f172a; }
+    .dark input, .dark select, .dark textarea { color: #eaeef1; }
+    .dark input::placeholder, .dark textarea::placeholder { color: #6f7c87; }
+    .dark input, .dark select, .dark textarea { background-color: #0d1721; }
     /* Report cards stay light (they are printable documents) in both themes. */
-    .dark .report-sheet { background-color: #ffffff; color: #0f172a; }
+    .dark .report-sheet { background-color: #ffffff; color: #161f28; }
     .dark .report-sheet .bg-white { background-color: #ffffff; }
     .dark .report-sheet .bg-slate-50,
     .dark .report-sheet .bg-slate-50\/50,
     .dark .report-sheet .bg-slate-50\/80 { background-color: #f8fafc; }
     .dark .report-sheet .bg-slate-100 { background-color: #f1f5f9; }
-    .dark .report-sheet .text-slate-900 { color: #0f172a; }
+    .dark .report-sheet .text-slate-900 { color: #161f28; }
     .dark .report-sheet .text-slate-800 { color: #1e293b; }
     .dark .report-sheet .text-slate-700 { color: #334155; }
     .dark .report-sheet .text-slate-600 { color: #475569; }
@@ -107,6 +168,29 @@
     .dark .report-sheet .text-slate-400 { color: #94a3b8; }
     .dark .report-sheet .border-slate-200 { border-color: #e2e8f0; }
     .dark .report-sheet .border-slate-100 { border-color: #f1f5f9; }
+    /* Accent families (harmonised palette) that are not slate-based */
+    .dark .text-sky-700, .dark .text-sky-600, .dark .text-blue-700, .dark .text-blue-600,
+    .dark .text-indigo-700, .dark .text-indigo-600, .dark .text-teal-700, .dark .text-teal-600,
+    .dark .text-cyan-600, .dark .text-brand-600 { color: #7fcabb; }
+    .dark .text-emerald-700, .dark .text-emerald-600, .dark .text-green-700, .dark .text-green-600,
+    .dark .text-lime-600 { color: #86d3a6; }
+    .dark .text-amber-700, .dark .text-amber-600, .dark .text-yellow-700, .dark .text-yellow-600,
+    .dark .text-orange-600 { color: #e6c477; }
+    .dark .text-rose-600, .dark .text-rose-700, .dark .text-red-600, .dark .text-red-700,
+    .dark .text-pink-600 { color: #f0a2ab; }
+    .dark .bg-sky-50, .dark .bg-blue-50, .dark .bg-indigo-50, .dark .bg-teal-50,
+    .dark .bg-cyan-50, .dark .bg-brand-50 { background-color: #122029; }
+    .dark .bg-emerald-50, .dark .bg-green-50, .dark .bg-lime-50 { background-color: #12241a; }
+    .dark .bg-amber-50, .dark .bg-yellow-50, .dark .bg-orange-50, .dark .bg-gold-50 { background-color: #241d0f; }
+    .dark .bg-rose-50, .dark .bg-red-50, .dark .bg-pink-50 { background-color: #26151a; }
+    .dark .bg-sky-100, .dark .bg-blue-100, .dark .bg-indigo-100, .dark .bg-teal-100 { background-color: #16292f; }
+    .dark .bg-emerald-100, .dark .bg-green-100 { background-color: #16291d; }
+    .dark .bg-amber-100, .dark .bg-yellow-100 { background-color: #2a2212; }
+    .dark .bg-rose-100, .dark .bg-red-100 { background-color: #2c181d; }
+    .dark .border-sky-200, .dark .border-blue-200, .dark .border-indigo-200 { border-color: #26404a; }
+    .dark .border-emerald-200, .dark .border-green-200 { border-color: #22402f; }
+    .dark .border-amber-200, .dark .border-yellow-200 { border-color: #4a3c1c; }
+    .dark .border-rose-200, .dark .border-red-200 { border-color: #4a262c; }
     /* Toggle button */
     #cali-theme-toggle { transition: all .2s ease; }
   </style>
@@ -120,41 +204,44 @@
 
   {% block extra_head %}{% endblock %}
 </head>
-<body class="h-full bg-slate-50 text-slate-900 antialiased font-sans flex flex-col"
+<body class="antialiased"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<div class="min-h-full flex flex-col">
 
   <!-- Toast Messages Container -->
   {% if messages %}
-    <div class="fixed top-5 right-5 z-50 flex flex-col space-y-2 max-w-sm" x-data="{ show: true }" x-show="show">
+    <div class="fixed top-5 right-5 z-[60] flex flex-col gap-2 max-w-sm" x-data="{ show: true }" x-show="show" x-cloak>
       {% for message in messages %}
-        <div class="px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold flex items-center justify-between space-x-3
-                    {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800
-                    {% elif message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800
-                    {% else %}bg-sky-50 border-sky-200 text-sky-800{% endif %}">
+        <div class="toast {% if message.tags == 'error' %}toast-error{% elif message.tags == 'success' %}toast-success{% else %}toast-info{% endif %}" role="status">
           <span>{{ message }}</span>
-          <button @click="show = false" class="text-slate-400 hover:text-slate-600">&times;</button>
+          <button @click="show = false" class="text-current/60 hover:text-current text-lg leading-none" aria-label="Dismiss">&times;</button>
         </div>
       {% endfor %}
     </div>
   {% endif %}
 
   <!-- Page Content -->
-  <div class="flex-1 flex flex-col">
-    {% block content %}{% endblock %}
-  </div>
+  {% block content %}{% endblock %}
+
+</div>
 
   <!-- Dark mode toggle (available on every page) -->
   <button id="cali-theme-toggle" type="button"
-          class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-slate-900 text-white shadow-lg border border-slate-700 hover:scale-105 flex items-center justify-center">
-    <span id="cali-theme-icon" class="text-lg leading-none">🌙</span>
+          class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-slate-900 text-white shadow-lg border border-slate-700 hover:scale-105 flex items-center justify-center"
+          aria-label="Toggle colour theme">
+    <svg id="cali-theme-icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21.75 15A9.75 9.75 0 0118 15.75 9.75 9.75 0 018.25 6c0-1.33.27-2.6.75-3.75A9.75 9.75 0 003 11.25 9.75 9.75 0 0012.75 21 9.75 9.75 0 0021.75 15z"/></svg>
+    <svg id="cali-theme-icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v2.25m6.36.39l-1.59 1.59M21 12h-2.25m-.39 6.36l-1.59-1.59M12 18.75V21m-4.77-4.23l-1.59 1.59M5.25 12H3m4.23-4.77L5.64 5.64M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
   </button>
   <script>
     (function () {
       var btn = document.getElementById('cali-theme-toggle');
-      var icon = document.getElementById('cali-theme-icon');
+      var moon = document.getElementById('cali-theme-icon-moon');
+      var sun = document.getElementById('cali-theme-icon-sun');
+      if (!btn) return;
       function sync() {
         var dark = document.documentElement.classList.contains('dark');
-        icon.textContent = dark ? '☀️' : '🌙';
+        if (moon) moon.classList.toggle('hidden', dark);
+        if (sun) sun.classList.toggle('hidden', !dark);
         btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
       }
       sync();

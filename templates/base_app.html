@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{# =============================================================================
+   base_app.html — shared authenticated shell (sidebar + topbar).
+   Child templates override: page_title, page_sub, page_actions, page.
+   ============================================================================= #}
+
+{% block content %}
+<div class="app-shell" x-data="{ navOpen: false }">
+
+  <!-- ======================= SIDEBAR ======================= -->
+  <aside class="app-sidebar" :class="{ 'is-open': navOpen }" aria-label="Primary navigation">
+    <div class="app-brand">
+      <div class="brand-mark">
+        <img src="/static/img/cali_logo.png" alt="" class="w-7 h-7 object-contain">
+      </div>
+      <div class="min-w-0">
+        <h1>CALI SCHOOLS</h1>
+        <p>{% if request.user.role == 'PARENT' or request.user.role == 'STUDENT' %}Parent Portal{% else %}Staff Workspace{% endif %}</p>
+      </div>
+    </div>
+
+    <nav class="app-nav">
+      {% with role=request.user.role %}
+      {% if role == 'PARENT' or role == 'STUDENT' %}
+
+        <div class="nav-label">My Family</div>
+        <a href="{% url 'portal:dashboard' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">
+          <span class="nav-ico">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm7-4a3 3 0 11-3-3"/></svg>
+          </span>
+          <span>My Children</span>
+        </a>
+
+      {% else %}
+
+        <div class="nav-label">Workspace</div>
+        <a href="{% url 'portal:dashboard' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">
+          <span class="nav-ico">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1h3a1 1 0 001-1V10"/></svg>
+          </span>
+          <span>Dashboard</span>
+        </a>
+
+        {% if role == 'SUPER_ADMIN' or role == 'PROPRIETOR' or role == 'PRINCIPAL' or role == 'HEADMISTRESS' or role == 'EXAM_OFFICER' or request.user.is_superuser or request.user.is_staff %}
+
+          <div class="nav-label">School</div>
+          <a href="{% url 'portal:students' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'students' %}is-active{% endif %}">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m0-6L3 9m9 5l9-5M5 11v5a7 7 0 0014 0v-5"/></svg>
+            </span>
+            <span>Students</span>
+          </a>
+          <a href="{% url 'portal:classes' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'classes' %}is-active{% endif %}">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg>
+            </span>
+            <span>Classes &amp; Arms</span>
+          </a>
+          <a href="{% url 'portal:teachers' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'teachers' %}is-active{% endif %}">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zm13 10v-2a4 4 0 00-3-3.87M16 3.13A4 4 0 0119 7a4 4 0 01-3 3.87"/></svg>
+            </span>
+            <span>Teaching Staff</span>
+          </a>
+          <a href="{% url 'academics:subject-bank' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'subject-bank' %}is-active{% endif %}">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </span>
+            <span>Subject Bank</span>
+          </a>
+
+          <div class="nav-label">Operations</div>
+          <a href="{% url 'portal:promotion' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'promotion' %}is-active{% endif %}">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </span>
+            <span>Promotion</span>
+          </a>
+          <a href="{% url 'portal:settings' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </span>
+            <span>School Settings</span>
+          </a>
+
+          <div class="nav-label">System</div>
+          <a href="/admin/" target="_blank" rel="noopener" class="nav-link">
+            <span class="nav-ico">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm0 10a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10-10a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zm0 10a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </span>
+            <span>System Console</span>
+          </a>
+        {% endif %}
+      {% endif %}
+      {% endwith %}
+    </nav>
+
+    <div class="app-user">
+      <div class="u-avatar">{{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}</div>
+      <div class="min-w-0 flex-1">
+        <div class="u-name truncate">{{ request.user.get_full_name }}</div>
+        <div class="u-role truncate">{{ request.user.get_role_display }}</div>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" title="Sign out" aria-label="Sign out"
+                class="w-9 h-9 rounded-xl grid place-items-center text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="app-overlay lg:hidden" x-show="navOpen" x-cloak @click="navOpen = false"></div>
+
+  <!-- ======================= MAIN ======================= -->
+  <div class="app-main">
+    <header class="app-topbar">
+      <button type="button" class="icon-btn lg:hidden" @click="navOpen = true" aria-label="Open navigation">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <div class="topbar-title min-w-0">
+        <h2 class="truncate">{% block page_title %}Dashboard{% endblock %}</h2>
+        <p class="truncate">{% block page_sub %}{% endblock %}</p>
+      </div>
+
+      <div class="topbar-spacer"></div>
+
+      <div class="topbar-actions">
+        {% block page_actions %}{% endblock %}
+        {% if current_term %}
+          <span class="term-pill hidden sm:inline-flex">
+            <span class="dot"></span>
+            {{ current_term }}
+          </span>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="app-content">
+      {% block page %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

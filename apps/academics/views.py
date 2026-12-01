@@ -2,7 +2,7 @@ import re
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed
 from django.contrib import messages
 from apps.academics.models import (
     MasterSubjectBank, Subject, LevelGroup, LevelGroupCategory, Department
@@ -84,6 +84,9 @@ def toggle_subject_offering(request, master_id):
     """
     if not _is_admin(request.user):
         return HttpResponseForbidden("Unauthorized")
+    # State change: POST only, so it cannot be triggered by a cross-site GET.
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
 
     master = get_object_or_404(MasterSubjectBank, id=master_id)
     level_group = LevelGroup.objects.filter(category=master.level_category).first()
@@ -119,8 +122,11 @@ def bulk_activate_core(request, level_cat):
     """
     One-click activate all compulsory/core subjects for a level group.
     """
-    if not request.user.is_staff:
+    if not _is_admin(request.user):
         return HttpResponseForbidden("Unauthorized")
+    # State change: POST only, so it cannot be triggered by a cross-site GET.
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
 
     level_group = get_object_or_404(LevelGroup, category=level_cat)
     core_masters = MasterSubjectBank.objects.filter(level_category=level_cat, is_core=True)

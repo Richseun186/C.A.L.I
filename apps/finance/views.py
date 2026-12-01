@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import requests
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import redirect
@@ -15,6 +16,7 @@ from apps.finance.models import StudentFeeStatus, PaymentTransaction
 PAYSTACK_VERIFY_URL = 'https://api.paystack.co/transaction/verify/'
 
 
+@transaction.atomic
 def _record_successful_payment(reference, amount_naira, student_id, term_session_id):
     """
     Credit a verified Paystack payment to the student's fee record exactly once.
@@ -23,6 +25,10 @@ def _record_successful_payment(reference, amount_naira, student_id, term_session
     callback arriving after the webhook is recognised as a duplicate and
     ignored instead of crediting the fee record a second time.
     Returns True when newly recorded, False when it was a duplicate delivery.
+
+    Wrapped in a transaction so that if the fee record cannot be credited the
+    transaction row is rolled back too — otherwise the payment would be marked
+    received, block every retry as a duplicate, and never reach the fee record.
     """
     transaction, created = PaymentTransaction.objects.get_or_create(
         reference=reference,

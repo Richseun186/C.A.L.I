@@ -11,22 +11,30 @@
 
   {% if not sheet.is_locked %}
     {% if sheet.status == 'DRAFT' %}
-      <a href="{% url 'assessments:transition-sheet' sheet.id 'SUBMITTED' %}" class="btn btn-primary btn-sm">
-        <span>Submit Sheet</span>
-        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </a>
+      <form method="post" action="{% url 'assessments:transition-sheet' sheet.id 'SUBMITTED' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">
+          <span>Submit Sheet</span>
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+      </form>
     {% elif sheet.status == 'SUBMITTED' and request.user.role in 'EXAM_OFFICER,SUPER_ADMIN' %}
-      <a href="{% url 'assessments:transition-sheet' sheet.id 'REVIEWED' %}" class="btn btn-dark btn-sm">
-        <span>Mark as Reviewed</span>
-        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </a>
+      <form method="post" action="{% url 'assessments:transition-sheet' sheet.id 'REVIEWED' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-dark btn-sm">
+          <span>Mark as Reviewed</span>
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+      </form>
     {% elif sheet.status in 'SUBMITTED,REVIEWED' and request.user.role in 'HEADMISTRESS,PRINCIPAL,SUPER_ADMIN,PROPRIETOR' %}
-      <a href="{% url 'assessments:transition-sheet' sheet.id 'APPROVED' %}"
-         onclick="return confirm('Are you sure you want to approve and permanently lock this score sheet?')"
-         class="btn btn-success btn-sm">
-        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-        <span>Approve &amp; Lock</span>
-      </a>
+      <form method="post" action="{% url 'assessments:transition-sheet' sheet.id 'APPROVED' %}"
+            onsubmit="return confirm('Are you sure you want to approve and permanently lock this score sheet?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm">
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          <span>Approve &amp; Lock</span>
+        </button>
+      </form>
     {% endif %}
   {% else %}
     <span class="pill">

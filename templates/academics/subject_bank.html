@@ -93,20 +93,24 @@
           </a>
         </div>
 
-        <a href="{% url 'academics:bulk-core' active_level %}"
-           onclick="return confirm('Activate all compulsory WAEC core subjects for this level?')"
-           class="btn btn-success btn-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg> Activate All Core Compulsory
-        </a>
+        <form method="post" action="{% url 'academics:bulk-core' active_level %}"
+              onsubmit="return confirm('Activate all compulsory WAEC core subjects for this level?')">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg> Activate All Core Compulsory
+          </button>
+        </form>
       </div>
     </div>
   {% else %}
     <div class="flex justify-end mb-4">
-      <a href="{% url 'academics:bulk-core' active_level %}"
-         onclick="return confirm('Activate all compulsory national curriculum core subjects for this level?')"
-         class="btn btn-success btn-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg> 1-Click Activate All Core Subjects
-      </a>
+      <form method="post" action="{% url 'academics:bulk-core' active_level %}"
+            onsubmit="return confirm('Activate all compulsory national curriculum core subjects for this level?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg> 1-Click Activate All Core Subjects
+        </button>
+      </form>
     </div>
   {% endif %}
 

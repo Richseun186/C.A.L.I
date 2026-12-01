@@ -167,6 +167,39 @@ class CaliPortalTestCase(TestCase):
             )
             self.assertEqual(detail.status_code, 200)
 
+    def test_sheet_transition_requires_post(self):
+        """Sheet state changes must not be triggerable by a cross-site GET."""
+        self.client.force_login(self.teacher_user)
+        url = reverse(
+            'assessments:transition-sheet',
+            kwargs={'sheet_id': self.sheet.id, 'new_status': 'SUBMITTED'},
+        )
+
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.sheet.refresh_from_db()
+        self.assertEqual(self.sheet.status, ResultStatus.DRAFT)
+
+        self.assertEqual(self.client.post(url).status_code, 302)
+        self.sheet.refresh_from_db()
+        self.assertEqual(self.sheet.status, ResultStatus.SUBMITTED)
+
+    def test_bulk_activate_core_requires_post_and_allows_role_admins(self):
+        """Bulk activation rejects GET and accepts a role-based admin."""
+        principal = User.objects.create_user(username='head.teacher', role='PRINCIPAL')
+        self.client.force_login(principal)
+        url = reverse('academics:bulk-core', kwargs={'level_cat': 'SS'})
+
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url).status_code, 302)
+
+    def test_toggle_subject_offering_requires_post(self):
+        """Subject toggle rejects a cross-site GET."""
+        exam_officer = User.objects.create_user(username='exam.officer', role='EXAM_OFFICER')
+        self.client.force_login(exam_officer)
+        url = reverse('academics:toggle-subject', kwargs={'master_id': self.subject.id})
+
+        self.assertEqual(self.client.get(url).status_code, 405)
+
     def test_fee_paywall_gatekeeper(self):
         """Tests that report cards are strictly locked when fees are unpaid"""
         # Set fee status to unpaid
@@ -240,6 +273,30 @@ class CaliPortalTestCase(TestCase):
         fee = StudentFeeStatus.objects.get(student=self.student, term_session=self.term_session)
         self.assertEqual(fee.total_paid, Decimal('0.00'))
         self.assertFalse(PaymentTransaction.objects.filter(reference='PSK_BAD_SIG_REF').exists())
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_secret')
+    def test_paystack_webhook_missing_fee_record_is_not_half_applied(self):
+        """A payment with no fee record must not be recorded at all, so a retry
+        can still credit it once the fee record has been provisioned."""
+        StudentFeeStatus.objects.filter(
+            student=self.student, term_session=self.term_session
+        ).delete()
+        body = self._webhook_body('PSK_NO_FEE_REF')
+        signature = hmac.new(b'sk_test_secret', body.encode('utf-8'), hashlib.sha512).hexdigest()
+        url = reverse('finance:paystack-webhook')
+        headers = {'HTTP_X_PAYSTACK_SIGNATURE': signature}
+
+        response = self.client.post(url, data=body, content_type='application/json', **headers)
+        self.assertEqual(response.status_code, 500)
+        self.assertFalse(PaymentTransaction.objects.filter(reference='PSK_NO_FEE_REF').exists())
+
+        # Once the fee record exists, the retry credits it exactly once.
+        self._fee_status()
+        response = self.client.post(url, data=body, content_type='application/json', **headers)
+        self.assertEqual(response.status_code, 200)
+        fee = StudentFeeStatus.objects.get(student=self.student, term_session=self.term_session)
+        self.assertEqual(fee.total_paid, Decimal('50000.00'))
+        self.assertEqual(PaymentTransaction.objects.filter(reference='PSK_NO_FEE_REF').count(), 1)
 
     @override_settings(PAYSTACK_SECRET_KEY='sk_test_secret')
     @patch('apps.finance.views.requests.get')

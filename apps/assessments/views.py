@@ -1,7 +1,7 @@
 import json
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import get_object_or_404, render, redirect
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, HttpResponseNotAllowed
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
@@ -118,6 +118,10 @@ def update_score_cell(request, score_id):
 
 @login_required
 def transition_sheet_status(request, sheet_id, new_status):
+    # State change: POST only, so it cannot be triggered by a cross-site GET.
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
     sheet = get_object_or_404(ScoreSheet, id=sheet_id)
     valid_transitions = {
         ResultStatus.SUBMITTED: ['SUBJECT_TEACHER', 'CLASS_TEACHER', 'EXAM_OFFICER', 'SUPER_ADMIN'],

@@ -5,10 +5,12 @@
    ============================================================================= #}
 
 {% block content %}
-<div class="app-shell" x-data="{ navOpen: false }">
+<div class="app-shell" x-data="{ navOpen: false, desktopNav: window.matchMedia('(min-width: 1024px)').matches, init() { const media = window.matchMedia('(min-width: 1024px)'); media.addEventListener('change', event => { this.desktopNav = event.matches; }); }, openNav() { this.navOpen = true; this.$nextTick(() => this.$refs.firstNavLink?.focus()); }, closeNav() { if (!this.navOpen) return; this.navOpen = false; this.$nextTick(() => this.$refs.navToggle?.focus()); } }" @keydown.escape.window="closeNav()">
 
   <!-- ======================= SIDEBAR ======================= -->
-  <aside class="app-sidebar" :class="{ 'is-open': navOpen }" aria-label="Primary navigation">
+  <aside id="cali-primary-navigation" class="app-sidebar" :class="{ 'is-open': navOpen }"
+         :inert="!desktopNav && !navOpen" :aria-hidden="!desktopNav && !navOpen"
+         aria-label="Primary navigation">
     <div class="app-brand">
       <div class="brand-mark">
         <img src="/static/img/cali_logo.png" alt="" class="w-7 h-7 object-contain">
@@ -25,6 +27,7 @@
 
         <div class="nav-label">My Family</div>
         <a href="{% url 'portal:dashboard' %}"
+           x-ref="firstNavLink"
            class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">
           <span class="nav-ico">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm7-4a3 3 0 11-3-3"/></svg>
@@ -36,6 +39,7 @@
 
         <div class="nav-label">Workspace</div>
         <a href="{% url 'portal:dashboard' %}"
+           x-ref="firstNavLink"
            class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">
           <span class="nav-ico">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1h3a1 1 0 001-1V10"/></svg>
@@ -119,12 +123,14 @@
     </div>
   </aside>
 
-  <div class="app-overlay lg:hidden" x-show="navOpen" x-cloak @click="navOpen = false"></div>
+  <div class="app-overlay lg:hidden" x-show="navOpen" x-cloak @click="closeNav()" aria-hidden="true"></div>
 
   <!-- ======================= MAIN ======================= -->
   <div class="app-main">
     <header class="app-topbar">
-      <button type="button" class="icon-btn lg:hidden" @click="navOpen = true" aria-label="Open navigation">
+      <button type="button" class="icon-btn lg:hidden" x-ref="navToggle"
+              @click="openNav()" :aria-expanded="navOpen" aria-controls="cali-primary-navigation"
+              aria-label="Open navigation">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
 

@@ -83,6 +83,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
 AUTH_USER_MODEL = 'accounts.User'
+LOGOUT_REDIRECT_URL = 'portal:landing'
 
 AUTHENTICATION_BACKENDS = [
     'apps.accounts.auth_backends.SchoolAuthBackend',
@@ -172,4 +173,3 @@ if AWS_ENDPOINT_URL_S3 and AWS_ACCESS_KEY_ID:
             "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
         },
     }
-

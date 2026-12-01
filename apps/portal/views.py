@@ -4,6 +4,7 @@ from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
 from django.contrib import messages
+from django.db.models import Count
 from django.utils.dateparse import parse_date
 from apps.academics.models import TermSession, StudentProfile
 from apps.accounts.models import UserRole
@@ -86,28 +87,44 @@ def dashboard_view(request):
         from apps.finance.models import StudentFeeStatus
         
         is_admin_user = user.role in ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER'] or user.is_staff
-        all_sheets = ScoreSheet.objects.all().select_related('subject', 'class_arm__school_class__level_group', 'teacher') if is_admin_user else None
+        all_sheets = None
+        if is_admin_user:
+            all_sheets = ScoreSheet.objects.none()
+            if current_term:
+                all_sheets = ScoreSheet.objects.filter(term_session=current_term).select_related(
+                    'subject', 'class_arm__school_class__level_group', 'teacher'
+                )
+        teacher_sheets = (
+            ScoreSheet.objects.filter(teacher=user)
+            .select_related('subject', 'class_arm__school_class__level_group')
+            .annotate(score_count=Count('scores'))
+            if not is_admin_user else None
+        )
         student_count = StudentProfile.objects.count() if is_admin_user else 0
         class_count = SchoolClass.objects.count() if is_admin_user else 0
 
-        # Roster preview for Admin Console
+        # Keep the dashboard preview small; the full roster lives in the directory.
         recent_students = []
         if is_admin_user:
             qs = StudentProfile.objects.select_related(
                 'user', 'current_arm__school_class__level_group'
-            ).prefetch_related('parents__parent').order_by('current_arm__school_class__name', 'user__first_name')
+            ).prefetch_related('parents__parent').order_by('-user__date_joined')
+            recent_students = list(qs[:8])
             fee_map = {}
-            if current_term:
-                for fs in StudentFeeStatus.objects.filter(term_session=current_term):
+            if current_term and recent_students:
+                for fs in StudentFeeStatus.objects.filter(
+                    term_session=current_term,
+                    student_id__in=[student.id for student in recent_students],
+                ):
                     fee_map[fs.student_id] = fs
-            for s in qs:
-                s.fee_status_record = fee_map.get(s.id)
-                recent_students.append(s)
+            for student in recent_students:
+                student.fee_status_record = fee_map.get(student.id)
 
         return render(request, 'portal/staff_dashboard.html', {
             'current_term': current_term,
             'is_admin_user': is_admin_user,
             'all_sheets': all_sheets,
+            'teacher_sheets': teacher_sheets,
             'student_count': student_count,
             'class_count': class_count,
             'recent_students': recent_students,

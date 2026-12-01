@@ -135,14 +135,14 @@ class CaliPortalTestCase(TestCase):
         # 1. Test student directory
         res_students = self.client.get(reverse('portal:students'))
         self.assertEqual(res_students.status_code, 200)
-        self.assertContains(res_students, "Enrolled Students & Pupils")
+        self.assertContains(res_students, "Enrolled Students &amp; Pupils")
         self.assertContains(res_students, "CALI/2026/999")
         self.assertContains(res_students, "Tunde Bakare")
 
         # 2. Test class directory
         res_classes = self.client.get(reverse('portal:classes'))
         self.assertEqual(res_classes.status_code, 200)
-        self.assertContains(res_classes, "Academic Classes & Arms")
+        self.assertContains(res_classes, "Academic Classes &amp; Arms")
         self.assertContains(res_classes, "SS 1")
 
         # 3. Test admin dashboard has student roster and clickable stat links
@@ -459,6 +459,72 @@ class CaliPortalTestCase(TestCase):
         self.assertContains(response, 'cali-theme-toggle')
         self.assertContains(response, "darkMode: 'class'")
         self.assertContains(response, 'cali-theme')
+
+    def test_admin_dashboard_limits_roster_and_uses_current_term_sheets(self):
+        """Admin dashboard renders a small roster preview and the active-term queue."""
+        historical_term = TermSession.objects.create(
+            session=self.session, term=AcademicTerm.SECOND, is_current=False
+        )
+        ScoreSheet.objects.create(
+            term_session=historical_term,
+            class_arm=self.arm,
+            subject=self.subject,
+        )
+        for index in range(9):
+            student_user = User.objects.create_user(
+                username=f'CALI/2026/{index + 100:03}',
+                first_name=f'Student{index}',
+                last_name='Test',
+                role='STUDENT',
+            )
+            StudentProfile.objects.create(
+                user=student_user,
+                admission_number=f'CALI/2026/{index + 100:03}',
+                current_arm=self.arm,
+            )
+
+        self.client.force_login(self._make_admin())
+        response = self.client.get(reverse('portal:dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['recent_students']), 8)
+        self.assertEqual(len(response.context['all_sheets']), 1)
+
+    def test_teacher_dashboard_uses_annotated_score_count(self):
+        """Teacher gradebook cards receive score totals from their eager-loaded query."""
+        teacher = User.objects.create_user(
+            username='dashboard_teacher',
+            first_name='Grade',
+            last_name='Teacher',
+            role='CLASS_TEACHER',
+        )
+        self.sheet.teacher = teacher
+        self.sheet.save(update_fields=['teacher'])
+
+        self.client.force_login(teacher)
+        response = self.client.get(reverse('portal:dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['teacher_sheets'][0].score_count, 1)
+        self.assertContains(response, 'Pupils enrolled: 1')
+
+    def test_logout_redirects_to_portal_landing(self):
+        """Logging out returns users to the CALI portal, not Django's default page."""
+        self.client.force_login(self.student_user)
+
+        response = self.client.post(reverse('accounts:logout'))
+
+        self.assertRedirects(response, reverse('portal:landing'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_admin_logout_redirects_to_portal_landing(self):
+        """Django admin logout returns to the CALI portal instead of its default page."""
+        self.client.force_login(self._make_admin())
+
+        response = self.client.post(reverse('admin:logout'))
+
+        self.assertRedirects(response, reverse('portal:landing'))
+        self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_non_admin_cannot_manage_school_settings(self):
         """A plain student account cannot reach or update the school settings page."""
@@ -870,7 +936,3 @@ class CaliPortalTestCase(TestCase):
         self.assertEqual(self.score_entry.exam, Decimal('60.00'))
         self.assertEqual(self.score_entry.total, Decimal('90.00'))  # 15 + 15 + 60
         self.assertNotIn('score-error', response.headers.get('HX-Trigger', ''))
-
-
-
-

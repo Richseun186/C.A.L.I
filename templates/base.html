@@ -9,9 +9,11 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="preconnect" href="https://unpkg.com">
 
   <!-- Tailwind CSS CDN (with custom theme extensions) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -195,17 +197,19 @@
     #cali-theme-toggle { transition: all .2s ease; }
   </style>
 
-  <!-- HTMX & Alpine.js -->
-  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <!-- Deferred interaction libraries keep HTML parsing responsive. -->
+  <script defer src="https://unpkg.com/htmx.org@1.9.12"></script>
   <script defer src="https://unpkg.com/alpinejs@3.13.10/dist/cdn.min.js"></script>
 
   <!-- Lazy-loaded celebration & perf script -->
-  <script src="/static/js/lazy-celebration.js"></script>
+  <script defer src="/static/js/lazy-celebration.js"></script>
 
   {% block extra_head %}{% endblock %}
 </head>
 <body class="antialiased"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<div id="cali-navigation-progress" aria-hidden="true"><span></span></div>
+<p id="cali-navigation-status" class="cali-visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
 <div class="min-h-full flex flex-col">
 
   <!-- Toast Messages Container -->
@@ -254,5 +258,6 @@
   </script>
 
   {% block extra_js %}{% endblock %}
+  <script defer src="/static/js/navigation-progress.js"></script>
 </body>
 </html>

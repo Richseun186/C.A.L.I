@@ -32,8 +32,8 @@ A secure, multi-tier school management and terminal result portal designed for N
 2. **Strict School Fees Paywall**: Report cards are locked until school fees are cleared; includes direct **Paystack** checkout and bank transfer payment details.
 3. **HTMX Real-Time Gradebook**: Autosaving score entry tables with debounce, instant grade calculations, and offline network loss detection.
 4. **Nigerian National Subject Bank**: Pre-seeded catalog with 82 official curriculum subjects that school administrators can toggle on/off with 1-click.
-5. **Security & NDPA 2023 Compliance**: `django-axes` brute-force lockout, 30-minute inactivity timeouts, child data privacy protection, and state-machine score locking (`Draft` $\rightarrow$ `Submitted` $\rightarrow$ `Reviewed` $\rightarrow$ `Approved & Locked`).
-6. **Bespoke Nigerian UI & Print Engine**: Anti-counterfeiting guilloche certificate borders, animated Aurora mesh gradients, Alpine data-saver toggle (< 150 KB budget), and WeasyPrint A4 PDF compilation.
+5. **Security & NDPA 2023 Compliance**: `django-axes` brute-force lockout, 30-minute session timeouts, child data privacy protection, and state-machine score locking (`Draft` $\rightarrow$ `Submitted` $\rightarrow$ `Reviewed` $\rightarrow$ `Approved & Locked`).
+6. **Bespoke Nigerian UI & Print Engine**: Anti-counterfeiting guilloche certificate borders, a bespoke "Editorial Prestige" design system with depth-treated 3D icons and smooth transitions, and WeasyPrint A4 PDF compilation.
 
 ---
 
@@ -63,7 +63,9 @@ python manage.py migrate
 
 ### 4. Seed initial academic data & Nigerian subject bank
 ```bash
-# Seed school classes, sample staff, parent, and pupils
+# Seed school classes, sample staff, parent, and pupils.
+# DEBUG only: the command refuses to run when DEBUG is off, because it
+# creates accounts with known demo passwords.
 python manage.py seed_cali_school
 
 # Seed official Nigerian National Subject Bank (82 subjects)
@@ -78,24 +80,23 @@ Visit `http://127.0.0.1:8000/` in your browser.
 
 ---
 
-## 🔑 Demo & Test Credentials
+## 🔑 Local Development Accounts
 
-| Role | Username / Identifier | Password / PIN | Description |
-| :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin@calischools.ng` | `AdminPass123!` | Access to `/admin/` and `/academics/subject-bank/` |
-| **Parent (3 Wards)** | `08031234567` | `123456` | Single login viewing 3 wards across Nursery, Primary, and SS |
-| **Nursery Teacher** | `nursery.teacher@calischools.ng` | `TeachPass123!` | Nursery 2 Rainbow score entry gradebook |
-| **Primary Teacher** | `primary.teacher@calischools.ng` | `TeachPass123!` | Primary 4 Gold score entry gradebook |
-| **Secondary Teacher** | `secondary.teacher@calischools.ng` | `TeachPass123!` | SS 2 Science Physics gradebook |
-| **Pupil 1 (Nursery)** | `CALI/2026/001` | `123456` | Fees Cleared &bull; Cheerful Early Years Progress Card |
-| **Pupil 2 (Primary)** | `CALI/2024/042` | `123456` | Fees Outstanding &bull; Fee Paywall Screen & Paystack |
-| **Student 3 (SS 2)** | `CALI/2021/108` | `123456` | Fees Cleared &bull; WAEC A1-F9 Card with Class Rank & Confetti |
+`manage.py seed_cali_school` creates sample accounts for **local development
+only** — a super admin, section teachers, a multi-ward parent, and pupils
+across Nursery, Primary and Secondary. The command refuses to run when `DEBUG`
+is off, so these accounts are never created in production. The exact
+identifiers and passwords are defined at the top of
+[`apps/academics/management/commands/seed_cali_school.py`](apps/academics/management/commands/seed_cali_school.py).
+
+Production accounts must be provisioned deliberately from the admin console
+with real credentials.
 
 ---
 
 ## 🧪 Running Automated Tests
 ```bash
-python manage.py test tests
+python manage.py test
 ```
 Runs test cases verifying authentication, HTMX inline score editing, grading algorithms, and fee-gated report access.
 

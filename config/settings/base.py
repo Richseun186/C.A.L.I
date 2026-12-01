@@ -17,7 +17,9 @@ if os.path.exists(env_local):
 if os.path.exists(env_file):
     environ.Env.read_env(env_file)
 
-SECRET_KEY = env('SECRET_KEY', default='django-insecure-cali-schools-portal-super-secret-key-2026')
+# Shared fallback for local development only; production must override it.
+INSECURE_SECRET_KEY = 'django-insecure-cali-schools-portal-super-secret-key-2026'
+SECRET_KEY = env('SECRET_KEY', default=INSECURE_SECRET_KEY)
 
 DEBUG = env('DEBUG')
 
@@ -34,8 +36,6 @@ INSTALLED_APPS = [
     # 3rd-party security and auditing
     'axes',
     'simple_history',
-    'django_otp',
-    'django_otp.plugins.otp_totp',
     'storages',
 
     # CALI Schools Core Domain Apps
@@ -54,7 +54,6 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django_otp.middleware.OTPMiddleware',
     'axes.middleware.AxesMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

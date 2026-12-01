@@ -1,0 +1,4 @@
+# The CALI Schools Portal is a private, authenticated system that handles
+# pupil records. Keep it out of search engine indexes.
+User-agent: *
+Disallow: /

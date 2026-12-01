@@ -1,6 +1,16 @@
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *
 
 DEBUG = False
+
+# Production must supply its own SECRET_KEY; the shared base default is a
+# hardcoded, publicly known value intended for local development only.
+if SECRET_KEY == INSECURE_SECRET_KEY:
+    raise ImproperlyConfigured(
+        "SECRET_KEY is unset. Set the SECRET_KEY environment variable to a "
+        "long random value before running in production."
+    )
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['.onrender.com', 'localhost', '127.0.0.1', 'portal.calischools.ng'])
 
@@ -31,7 +41,6 @@ CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
-SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 
@@ -42,8 +51,11 @@ MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 # ValueError (500) on admin/login pages when the manifest entry is missing.
 # CompressedStaticFilesStorage serves gzip/brotli-compressed assets while
 # keeping {% static %} paths stable, so pages never crash on static lookup.
-if 'STORAGES' in globals():
-    STORAGES["staticfiles"] = {
-        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
-    }
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+# On Django 5, STORAGES is the supported setting (STATICFILES_STORAGE was
+# removed). Preserve any 'default' media storage defined in base.
+STORAGES = {
+    **globals().get('STORAGES', {}),
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}

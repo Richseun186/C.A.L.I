@@ -10,6 +10,7 @@ urlpatterns = [
     path('students/', views.student_directory_view, name='students'),
     path('students/enroll/', views.student_enroll_view, name='enroll-student'),
     path('teachers/', views.teacher_directory_view, name='teachers'),
+    path('teachers/<uuid:teacher_id>/signature/', views.update_teacher_signature_view, name='teacher-signature'),
     path('settings/', views.school_settings_view, name='settings'),
     path('promotion/', views.promotion_view, name='promotion'),
     path('classes/', views.class_directory_view, name='classes'),

@@ -77,6 +77,10 @@ def view_or_download_report_card(request, term_session_id, student_id, format='h
     # School branding (motto, logo, address and signatures) for the report card.
     school = SchoolSettings.get_solo()
 
+    # The class teacher of the student's arm; their personal signature (if any)
+    # is printed on the report card, otherwise the school-wide one is used.
+    class_teacher = student.current_arm.class_teacher
+
     # Automated comments fall back to performance-based remarks when none recorded.
     auto_teacher_remark, auto_head_remark = generate_auto_remarks(
         summary.average if summary else 0, category
@@ -105,6 +109,7 @@ def view_or_download_report_card(request, term_session_id, student_id, format='h
         'skills': skills,
         'level_group': level_group,
         'school': school,
+        'class_teacher': class_teacher,
         'show_positions': show_positions,
         'class_teacher_remark': class_teacher_remark,
         'head_teacher_remark': head_teacher_remark,

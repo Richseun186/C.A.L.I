@@ -9,6 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           colors: {
@@ -44,8 +45,71 @@
     }
   </script>
 
+  <!-- Apply saved theme before paint to avoid a flash of the wrong theme -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('cali-theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="/static/css/output.css">
+
+  <!-- Dark mode theme (remaps the common light utility classes) -->
+  <style id="cali-dark-theme">
+    .dark body { background-color: #0b1120; color: #e2e8f0; }
+    /* Surfaces */
+    .dark .bg-white { background-color: #0f172a; }
+    .dark .bg-slate-50 { background-color: #0b1120; }
+    .dark .bg-slate-50\/50 { background-color: rgba(15, 23, 42, .5); }
+    .dark .bg-slate-50\/80 { background-color: rgba(15, 23, 42, .8); }
+    .dark .bg-slate-100 { background-color: #1e293b; }
+    .dark .bg-slate-200 { background-color: #1e293b; }
+    .dark .hover\:bg-slate-50:hover { background-color: #111c33; }
+    .dark .hover\:bg-slate-50\/80:hover { background-color: rgba(30, 41, 59, .6); }
+    .dark .hover\:bg-slate-100:hover { background-color: #1e293b; }
+    /* Text */
+    .dark .text-slate-900 { color: #f1f5f9; }
+    .dark .text-slate-800 { color: #e2e8f0; }
+    .dark .text-slate-700 { color: #cbd5e1; }
+    .dark .text-slate-600 { color: #94a3b8; }
+    .dark .text-slate-500 { color: #94a3b8; }
+    .dark .text-slate-400 { color: #64748b; }
+    .dark .text-slate-300 { color: #cbd5e1; }
+    /* Borders & dividers */
+    .dark .border-slate-200 { border-color: #1e293b; }
+    .dark .border-slate-100 { border-color: #1e293b; }
+    .dark .border-slate-300 { border-color: #334155; }
+    .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
+    .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
+    /* Form controls */
+    .dark input, .dark select, .dark textarea { color: #e2e8f0; }
+    .dark input::placeholder, .dark textarea::placeholder { color: #64748b; }
+    .dark input, .dark select, .dark textarea { background-color: #0f172a; }
+    /* Report cards stay light (they are printable documents) in both themes. */
+    .dark .report-sheet { background-color: #ffffff; color: #0f172a; }
+    .dark .report-sheet .bg-white { background-color: #ffffff; }
+    .dark .report-sheet .bg-slate-50,
+    .dark .report-sheet .bg-slate-50\/50,
+    .dark .report-sheet .bg-slate-50\/80 { background-color: #f8fafc; }
+    .dark .report-sheet .bg-slate-100 { background-color: #f1f5f9; }
+    .dark .report-sheet .text-slate-900 { color: #0f172a; }
+    .dark .report-sheet .text-slate-800 { color: #1e293b; }
+    .dark .report-sheet .text-slate-700 { color: #334155; }
+    .dark .report-sheet .text-slate-600 { color: #475569; }
+    .dark .report-sheet .text-slate-500 { color: #64748b; }
+    .dark .report-sheet .text-slate-400 { color: #94a3b8; }
+    .dark .report-sheet .border-slate-200 { border-color: #e2e8f0; }
+    .dark .report-sheet .border-slate-100 { border-color: #f1f5f9; }
+    /* Toggle button */
+    #cali-theme-toggle { transition: all .2s ease; }
+  </style>
 
   <!-- HTMX & Alpine.js -->
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
@@ -78,6 +142,29 @@
   <div class="flex-1 flex flex-col">
     {% block content %}{% endblock %}
   </div>
+
+  <!-- Dark mode toggle (available on every page) -->
+  <button id="cali-theme-toggle" type="button"
+          class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-slate-900 text-white shadow-lg border border-slate-700 hover:scale-105 flex items-center justify-center">
+    <span id="cali-theme-icon" class="text-lg leading-none">🌙</span>
+  </button>
+  <script>
+    (function () {
+      var btn = document.getElementById('cali-theme-toggle');
+      var icon = document.getElementById('cali-theme-icon');
+      function sync() {
+        var dark = document.documentElement.classList.contains('dark');
+        icon.textContent = dark ? '☀️' : '🌙';
+        btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      }
+      sync();
+      btn.addEventListener('click', function () {
+        var dark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('cali-theme', dark ? 'dark' : 'light'); } catch (e) {}
+        sync();
+      });
+    })();
+  </script>
 
   {% block extra_js %}{% endblock %}
 </body>

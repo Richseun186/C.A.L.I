@@ -291,6 +291,8 @@ def teacher_directory_view(request):
                 last_name=last_name,
                 role=role,
                 is_staff=role in ADMIN_ROLES,
+                # Optional signature, printed on report cards. Can be added later.
+                signature=request.FILES.get('signature'),
             )
 
             # Optionally attach the new staff member as a class arm's class teacher.
@@ -326,6 +328,40 @@ def teacher_directory_view(request):
         'staff_role_choices': STAFF_ROLE_CHOICES,
         'new_credentials': new_credentials,
     })
+
+
+@login_required
+def update_teacher_signature_view(request, teacher_id):
+    """
+    Lets an administrator add, replace or remove a staff member's report-card
+    signature after onboarding (the signature is optional at onboarding).
+    """
+    user = request.user
+    if not (user.is_staff or user.role in ADMIN_ROLES):
+        messages.error(request, "Access restricted to school administrators.")
+        return redirect('portal:dashboard')
+
+    if request.method != 'POST':
+        return redirect('portal:teachers')
+
+    staff_roles = [value for value, _ in STAFF_ROLE_CHOICES]
+    teacher = User.objects.filter(id=teacher_id, role__in=staff_roles).first()
+    if teacher is None:
+        messages.error(request, "Staff member not found.")
+        return redirect('portal:teachers')
+
+    if request.POST.get('clear_signature'):
+        teacher.signature = None
+        teacher.save(update_fields=['signature'])
+        messages.success(request, f"Report-card signature removed for {teacher.get_full_name()}.")
+    elif request.FILES.get('signature'):
+        teacher.signature = request.FILES['signature']
+        teacher.save(update_fields=['signature'])
+        messages.success(request, f"Report-card signature updated for {teacher.get_full_name()}.")
+    else:
+        messages.error(request, "Please choose a signature image to upload.")
+
+    return redirect('portal:teachers')
 
 
 @login_required

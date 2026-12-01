@@ -41,6 +41,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True, null=True, blank=True)
     username = models.CharField(max_length=50, unique=True, null=True, blank=True, db_index=True)
     phone = models.CharField(max_length=20, null=True, blank=True, db_index=True)
+    signature = models.ImageField(
+        upload_to='signatures/', null=True, blank=True,
+        help_text="Optional staff signature printed on report cards (class teachers, principal, etc.).",
+    )
     first_name = models.CharField(max_length=60)
     last_name = models.CharField(max_length=60)
     role = models.CharField(max_length=20, choices=UserRole.choices, default=UserRole.STUDENT, db_index=True)

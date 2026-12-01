@@ -143,7 +143,9 @@
           </p>
         </div>
         <div class="mt-4 flex justify-end items-end border-t border-amber-200 pt-3 min-h-[2.5rem]">
-          {% if school.class_teacher_signature %}
+          {% if class_teacher.signature %}
+            <img src="{{ class_teacher.signature.url }}" alt="Class Teacher Signature" class="h-11 max-w-[160px] object-contain">
+          {% elif school.class_teacher_signature %}
             <img src="{{ school.class_teacher_signature.url }}" alt="Class Teacher Signature" class="h-11 max-w-[160px] object-contain">
           {% else %}
             <span class="text-[10px] text-amber-700 font-semibold">Class Teacher's Signature</span>

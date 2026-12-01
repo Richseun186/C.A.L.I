@@ -235,6 +235,74 @@ class CaliPortalTestCase(TestCase):
         self.assertIsNotNone(authed)
         self.assertEqual(authed.pk, teacher.pk)
 
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_teacher_signature_uploaded_at_onboarding(self):
+        """An optional signature uploaded while onboarding a teacher is stored on the user."""
+        self.client.force_login(self._make_admin(username='onboard-admin@calischools.ng'))
+
+        sig = SimpleUploadedFile('class_teacher_sig.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Yemi',
+            'last_name': 'Ade',
+            'role': 'CLASS_TEACHER',
+            'class_arm': self.arm.id,
+            'signature': sig,
+        })
+        self.assertEqual(response.status_code, 200)
+
+        teacher = User.objects.get(username=response.context['new_credentials']['identifier'])
+        self.assertTrue(teacher.signature)
+        self.assertIn('class_teacher_sig', teacher.signature.name)
+
+    def test_teacher_signature_is_optional(self):
+        """A teacher can be onboarded without a signature; it may be added later."""
+        self.client.force_login(self._make_admin(username='onboard-admin2@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Bola',
+            'last_name': 'Okafor',
+            'role': 'CLASS_TEACHER',
+            'class_arm': self.arm.id,
+        })
+        self.assertEqual(response.status_code, 200)
+
+        teacher = User.objects.get(username=response.context['new_credentials']['identifier'])
+        self.assertFalse(teacher.signature)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_admin_can_add_or_remove_teacher_signature_later(self):
+        """Admin can add a signature after onboarding, then remove it again."""
+        self.client.force_login(self._make_admin(username='onboard-admin3@calischools.ng'))
+
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/850', first_name='Chidi', last_name='Nwosu', role='CLASS_TEACHER'
+        )
+        url = reverse('portal:teacher-signature', kwargs={'teacher_id': teacher.id})
+
+        # Add later.
+        response = self.client.post(url, {
+            'signature': SimpleUploadedFile('late_sig.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+        })
+        self.assertEqual(response.status_code, 302)
+        teacher.refresh_from_db()
+        self.assertTrue(teacher.signature)
+
+        # Remove later.
+        self.client.post(url, {'clear_signature': '1'})
+        teacher.refresh_from_db()
+        self.assertFalse(teacher.signature)
+
+    def test_non_admin_cannot_update_teacher_signature(self):
+        """A plain student cannot hit the signature update endpoint."""
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/860', first_name='Efe', last_name='Idowu', role='CLASS_TEACHER'
+        )
+        self.client.force_login(self.student_user)
+        url = reverse('portal:teacher-signature', kwargs={'teacher_id': teacher.id})
+        self.assertEqual(self.client.post(url, {'clear_signature': '1'}).status_code, 302)
+        teacher.refresh_from_db()
+        self.assertFalse(teacher.signature)
+
     def test_admin_enrolls_student_with_auto_generated_admission_number_and_pin(self):
         """Admin enrolls a student; the system generates an admission number and PIN."""
         admin_user = User.objects.create_user(
@@ -384,6 +452,14 @@ class CaliPortalTestCase(TestCase):
         # Settings are a single row across the system.
         self.assertEqual(SchoolSettings.objects.count(), 1)
 
+    def test_dark_mode_toggle_is_available(self):
+        """Every page ships the dark-mode toggle, config and no-flash bootstrap."""
+        response = self.client.get(reverse('portal:landing'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'cali-theme-toggle')
+        self.assertContains(response, "darkMode: 'class'")
+        self.assertContains(response, 'cali-theme')
+
     def test_non_admin_cannot_manage_school_settings(self):
         """A plain student account cannot reach or update the school settings page."""
         self.client.force_login(self.student_user)
@@ -435,6 +511,32 @@ class CaliPortalTestCase(TestCase):
             'term_session_id': self.term_session.id,
             'student_id': student.id,
         })
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_report_card_prefers_class_teacher_signature(self):
+        """The arm's class teacher's own signature is printed, over the school-wide one."""
+        self.client.force_login(self._make_admin(username='sig-admin@calischools.ng', role='PRINCIPAL'))
+
+        school_sig = SimpleUploadedFile('school_wide_sig.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+        school = SchoolSettings.get_solo()
+        school.class_teacher_signature = school_sig
+        school.save()
+
+        teacher = User.objects.create_user(
+            username='CALI/TCH/2026/700', first_name='Ada', last_name='Eze', role='CLASS_TEACHER',
+            signature=SimpleUploadedFile('teacher_personal_sig.png', b'\x89PNG\r\n\x1a\n', content_type='image/png'),
+        )
+        self.arm.class_teacher = teacher
+        self.arm.save(update_fields=['class_teacher'])
+
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('75.00')
+        )
+
+        response = self.client.get(self._report_url(self.student))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'teacher_personal_sig')
+        self.assertNotContains(response, 'school_wide_sig')
 
     def test_senior_secondary_report_is_grade_based(self):
         """SS reports grades only — no class rank or subject positions."""

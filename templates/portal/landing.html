@@ -7,6 +7,7 @@
        showPin: false, 
        showPass: false, 
        showAdminPass: false,
+       showDemo: false,
        parentUsername: '',
        parentPin: '',
        staffEmail: '',
@@ -29,287 +30,302 @@
          }
        }
      }" 
-     class="min-h-screen aurora-mesh flex flex-col justify-between relative overflow-hidden select-none">
+     class="min-h-screen flex flex-col lg:flex-row bg-slate-50">
 
-  <!-- Subtle Geometric Pattern Watermark -->
-  <div class="absolute inset-0 ankara-pattern pointer-events-none"></div>
-
-  <!-- Ambient Light Orbs (Gentle, non-intrusive, strictly background) -->
-  <div class="celestial-orb orb-upper-right pointer-events-none opacity-60 sm:opacity-80" aria-hidden="true">
-    <div class="absolute inset-0 rounded-full bg-gradient-to-br from-sky-400/20 via-emerald-400/15 to-transparent blur-3xl"></div>
-    <div class="orbital-track-dashed">
-      <div class="satellite-marker bg-cyan-400 text-cyan-400"></div>
-    </div>
-  </div>
-
-  <div class="celestial-orb orb-lower-left pointer-events-none opacity-50 sm:opacity-70" aria-hidden="true">
-    <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-amber-400/20 via-emerald-500/15 to-transparent blur-3xl"></div>
-    <div class="orbital-track-gold">
-      <div class="satellite-marker bg-amber-400 text-amber-400"></div>
-    </div>
-  </div>
-
-  <!-- Top Navigation Bar -->
-  <header class="px-4 py-4 sm:px-8 sm:py-6 flex justify-between items-center max-w-7xl mx-auto w-full z-20 relative">
-    <div class="flex items-center space-x-3.5 sm:space-x-4">
-      <div class="w-12 h-12 sm:w-14 sm:h-14 p-1.5 bg-white rounded-2xl shadow-xl flex items-center justify-center border border-white/60">
-        <img src="/static/img/cali_logo.png" alt="CALI Schools Crest" class="w-9 sm:w-10 h-9 sm:h-10 object-contain">
+  <!-- ============ BRAND PANEL (desktop) ============ -->
+  <aside class="hidden lg:flex lg:w-[45%] xl:w-[42%] flex-col justify-between aurora-mesh text-white p-10 xl:p-14">
+    <div class="flex items-center gap-3.5">
+      <div class="w-12 h-12 p-1.5 bg-white rounded-2xl flex items-center justify-center shadow-lg">
+        <img src="/static/img/cali_logo.png" alt="CALI Schools Crest" class="w-9 h-9 object-contain">
       </div>
       <div>
-        <div class="flex items-center space-x-2">
-          <h1 class="font-black text-lg sm:text-xl tracking-tight text-white leading-none">CALI SCHOOLS</h1>
-          <span class="badge badge-success">
-            Official Portal
-          </span>
-        </div>
-        <p class="text-xs text-slate-300 font-medium tracking-wide mt-1">Excellence &bull; Integrity &bull; Innovation</p>
+        <p class="font-bold tracking-tight leading-none">CALI SCHOOLS</p>
+        <p class="text-xs text-white/60 mt-1">Excellence &bull; Integrity &bull; Innovation</p>
       </div>
     </div>
 
-    <!-- Official Session Pill -->
-    <div class="term-pill hidden sm:inline-flex">
-      <span class="dot"></span>
-      <span>2026/2027 Academic Session</span>
+    <div class="max-w-md">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300">Official School Portal</p>
+      <h2 class="font-display text-4xl xl:text-[2.75rem] font-semibold leading-[1.1] mt-4">
+        Terminal Results &amp; School Management
+      </h2>
+      <p class="text-white/70 mt-5 text-sm leading-relaxed">
+        One secure gateway for parents, teachers and administrators to access
+        results, records and day-to-day school operations.
+      </p>
     </div>
-  </header>
 
-  <!-- Main Login Card Container -->
-  <main class="w-full max-w-lg mx-auto px-4 sm:px-6 py-4 sm:py-8 z-30 relative">
-    <div class="academic-card p-6 sm:p-9 relative">
+    <div class="space-y-3.5">
+      <div class="flex items-center gap-2.5 text-sm text-white/80">
+        <svg class="w-4 h-4 shrink-0 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        256-bit SSL encrypted access
+      </div>
+      <div class="flex items-center gap-2.5 text-sm text-white/80">
+        <svg class="w-4 h-4 shrink-0 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        NDPA 2023 data-protection compliant
+      </div>
+      <div class="pt-5 border-t border-white/10 text-xs text-white/55">
+        2026/2027 Academic Session
+      </div>
+    </div>
+  </aside>
 
-      <!-- Card Title & Department Crest -->
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 via-teal-600 to-emerald-600 text-white mb-3 shadow-lg shadow-sky-600/25">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
-          </svg>
+  <!-- ============ SIGN-IN PANEL ============ -->
+  <main class="flex-1 flex flex-col bg-slate-50">
+
+    <!-- Compact brand bar (mobile) -->
+    <header class="lg:hidden flex items-center justify-between px-4 py-4 sm:px-8">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 p-1 bg-white rounded-xl shadow-sm border border-slate-200 flex items-center justify-center">
+          <img src="/static/img/cali_logo.png" alt="CALI Schools Crest" class="w-8 h-8 object-contain">
         </div>
-        <h2 class="page-title">Result &amp; Portal Gateway</h2>
-        <p class="page-sub">
-          {% if current_term %}
-            Session: <span class="text-slate-800 font-bold">{{ current_term.session.name }}</span> &bull; <span class="text-emerald-700 font-bold">{{ current_term.get_term_display }}</span>
-          {% else %}
-            Unified Terminal Access for Parents, Teachers &amp; Administrators
-          {% endif %}
+        <div>
+          <p class="font-bold text-sm text-slate-900 leading-none">CALI SCHOOLS</p>
+          <p class="text-[11px] text-slate-500 mt-1">Excellence &bull; Integrity &bull; Innovation</p>
+        </div>
+      </div>
+      <div class="term-pill hidden sm:inline-flex">
+        <span class="dot"></span>
+        <span>2026/2027</span>
+      </div>
+    </header>
+
+    <div class="flex-1 flex flex-col justify-center px-4 pb-10 sm:px-8 lg:px-12 lg:py-14">
+      <div class="w-full max-w-md mx-auto">
+
+        <div class="card p-6 sm:p-8">
+
+          <!-- Heading -->
+          <div class="mb-6">
+            <h1 class="page-title text-left">Sign in</h1>
+            <p class="page-sub text-left">
+              {% if current_term %}
+                {{ current_term.session.name }} &bull; {{ current_term.get_term_display }}
+              {% else %}
+                Access your results and school records.
+              {% endif %}
+            </p>
+          </div>
+
+          <!-- 3-Role Tab Switcher: Parent, Teacher, School Admin -->
+          <div class="segment grid-cols-3 mb-6">
+            <button @click="activeTab = 'parent'"
+                    type="button"
+                    :class="activeTab === 'parent' ? 'is-active' : ''"
+                    class="segment-btn">
+              <span><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg></span>
+              <span>Parent / Ward</span>
+            </button>
+
+            <button @click="activeTab = 'staff'"
+                    type="button"
+                    :class="activeTab === 'staff' ? 'is-active' : ''"
+                    class="segment-btn">
+              <span><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></span>
+              <span>Staff Portal</span>
+            </button>
+
+            <button @click="activeTab = 'admin'"
+                    type="button"
+                    :class="activeTab === 'admin' ? 'is-active' : ''"
+                    class="segment-btn">
+              <span><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>
+              <span>Admin Portal</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: Parent & Pupil Form -->
+          <form x-show="activeTab === 'parent'" method="POST" action="{% url 'portal:login' %}" class="space-y-4">
+            {% csrf_token %}
+            <div>
+              <label class="label">
+                Admission No. or Registered Phone
+              </label>
+              <input type="text" name="username" x-model="parentUsername" required placeholder="e.g. 08031234567 or CALI/2026/001"
+                     autocomplete="username" autocapitalize="none"
+                     class="input input-lg">
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="label mb-0">
+                  6-Digit Access PIN
+                </label>
+                <button type="button" @click="showPin = !showPin"
+                        class="text-xs text-emerald-700 hover:text-emerald-900 font-bold flex items-center space-x-1 focus:outline-none cursor-pointer">
+                  <span x-text="showPin ? 'Hide PIN' : 'Show PIN'"></span>
+                </button>
+              </div>
+              <div class="relative">
+                <input :type="showPin ? 'text' : 'password'" name="password" x-model="parentPin" maxlength="6" required placeholder="••••••"
+                       inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
+                       class="input input-lg text-center tracking-[0.35em] font-mono pr-12">
+                <button type="button" @click="showPin = !showPin"
+                        class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none min-w-[44px] justify-center cursor-pointer"
+                        aria-label="Toggle PIN visibility">
+                  <svg x-show="!showPin" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                  <svg x-show="showPin" x-cloak class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-success btn-lg btn-block">
+              <span>Check Terminal Report</span>
+              <svg class="pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+              </svg>
+            </button>
+          </form>
+
+          <!-- TAB 2: Staff & Teacher Form -->
+          <form x-show="activeTab === 'staff'" x-cloak method="POST" action="{% url 'portal:login' %}" class="space-y-4">
+            {% csrf_token %}
+            <div>
+              <label class="label">
+                Teacher / Staff Email
+              </label>
+              <input type="email" name="username" x-model="staffEmail" required placeholder="teacher@calischools.ng"
+                     inputmode="email" autocomplete="email" autocapitalize="none"
+                     class="input input-lg">
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="label mb-0">
+                  Password
+                </label>
+                <button type="button" @click="showPass = !showPass"
+                        class="text-xs text-sky-700 hover:text-sky-900 font-bold flex items-center space-x-1 focus:outline-none cursor-pointer">
+                  <span x-text="showPass ? 'Hide' : 'Show'"></span>
+                </button>
+              </div>
+              <div class="relative">
+                <input :type="showPass ? 'text' : 'password'" name="password" x-model="staffPassword" required placeholder="••••••••"
+                       autocomplete="current-password"
+                       class="input input-lg pr-12">
+                <button type="button" @click="showPass = !showPass"
+                        class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none min-w-[44px] justify-center cursor-pointer"
+                        aria-label="Toggle Password visibility">
+                  <svg x-show="!showPass" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                  <svg x-show="showPass" x-cloak class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-dark btn-lg btn-block">
+              <span>Open Staff Gradebook</span>
+              <svg class="pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+              </svg>
+            </button>
+          </form>
+
+          <!-- TAB 3: School Admin Form (Principal / Proprietor / Exam Officer) -->
+          <form x-show="activeTab === 'admin'" x-cloak method="POST" action="{% url 'portal:login' %}" class="space-y-4">
+            {% csrf_token %}
+            <div>
+              <label class="label flex items-center justify-between">
+                <span>Administrator Email</span>
+                <span class="badge badge-warning">Full Control</span>
+              </label>
+              <input type="email" name="username" x-model="adminEmail" required placeholder="admin@calischools.ng"
+                     inputmode="email" autocomplete="email" autocapitalize="none"
+                     class="input input-lg">
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="label mb-0">
+                  Admin Password
+                </label>
+                <button type="button" @click="showAdminPass = !showAdminPass"
+                        class="text-xs text-amber-700 hover:text-amber-900 font-bold flex items-center space-x-1 focus:outline-none cursor-pointer">
+                  <span x-text="showAdminPass ? 'Hide' : 'Show'"></span>
+                </button>
+              </div>
+              <div class="relative">
+                <input :type="showAdminPass ? 'text' : 'password'" name="password" x-model="adminPassword" required placeholder="••••••••"
+                       autocomplete="current-password"
+                       class="input input-lg pr-12">
+                <button type="button" @click="showAdminPass = !showAdminPass"
+                        class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none min-w-[44px] justify-center cursor-pointer"
+                        aria-label="Toggle Password visibility">
+                  <svg x-show="!showAdminPass" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                  <svg x-show="showAdminPass" x-cloak class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-gold btn-lg btn-block">
+              <span>Sign In to School Admin Portal</span>
+              <svg class="pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+              </svg>
+            </button>
+
+            <!-- Direct Super Admin Console Link -->
+            <div class="pt-2 text-center">
+              <a href="/admin/"
+                 class="text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline inline-flex items-center space-x-1.5">
+                <span>System Administration Console &rarr;</span>
+              </a>
+            </div>
+          </form>
+
+          <!-- Demo access (hidden by default) -->
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <button type="button" @click="showDemo = !showDemo"
+                    class="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer">
+              <span x-text="showDemo ? 'Hide demo access' : 'Demo access'"></span>
+              <svg :class="showDemo ? 'rotate-180' : ''" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+            <div x-show="showDemo" x-cloak x-transition class="mt-3 flex flex-wrap justify-center gap-2">
+              <button @click="fillDemo('admin')" type="button" class="chip">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> Admin
+              </button>
+              <button @click="fillDemo('parent')" type="button" class="chip">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg> Parent
+              </button>
+              <button @click="fillDemo('staff')" type="button" class="chip">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg> Teacher
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Trust footnote -->
+        <p class="mt-6 text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          Secure, encrypted access &bull; NDPA 2023 compliant
         </p>
       </div>
-
-      <!-- 3-Role Tab Switcher: Parent, Teacher, School Admin -->
-      <div class="segment grid-cols-3 mb-6">
-        <button @click="activeTab = 'parent'" 
-                type="button"
-                :class="activeTab === 'parent' ? 'is-active' : ''"
-                class="segment-btn">
-          <span><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg></span>
-          <span>Parent / Ward</span>
-        </button>
-
-        <button @click="activeTab = 'staff'" 
-                type="button"
-                :class="activeTab === 'staff' ? 'is-active' : ''"
-                class="segment-btn">
-          <span><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></span>
-          <span>Staff Portal</span>
-        </button>
-
-        <button @click="activeTab = 'admin'" 
-                type="button"
-                :class="activeTab === 'admin' ? 'is-active' : ''"
-                class="segment-btn">
-          <span><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>
-          <span>Admin Portal</span>
-        </button>
-      </div>
-
-      <!-- TAB 1: Parent & Pupil Form -->
-      <form x-show="activeTab === 'parent'" method="POST" action="{% url 'portal:login' %}" class="space-y-4">
-        {% csrf_token %}
-        <div>
-          <label class="label">
-            Admission No. or Registered Phone
-          </label>
-          <input type="text" name="username" x-model="parentUsername" required placeholder="e.g. 08031234567 or CALI/2026/001"
-                 autocomplete="username" autocapitalize="none"
-                 class="input input-lg">
-        </div>
-
-        <div>
-          <div class="flex justify-between items-center mb-1.5">
-            <label class="label mb-0">
-              6-Digit Access PIN
-            </label>
-            <button type="button" @click="showPin = !showPin"
-                    class="text-xs text-emerald-700 hover:text-emerald-900 font-bold flex items-center space-x-1 focus:outline-none cursor-pointer">
-              <span x-text="showPin ? 'Hide PIN' : 'Show PIN'"></span>
-            </button>
-          </div>
-          <div class="relative">
-            <input :type="showPin ? 'text' : 'password'" name="password" x-model="parentPin" maxlength="6" required placeholder="••••••"
-                   inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
-                   class="input input-lg text-center tracking-[0.35em] font-mono pr-12">
-            <button type="button" @click="showPin = !showPin"
-                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none min-w-[44px] justify-center cursor-pointer"
-                    aria-label="Toggle PIN visibility">
-              <svg x-show="!showPin" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-              <svg x-show="showPin" x-cloak class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <button type="submit" 
-                class="btn btn-success btn-lg btn-block">
-          <span>Check Terminal Report</span>
-          <svg class="pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-          </svg>
-        </button>
-      </form>
-
-      <!-- TAB 2: Staff & Teacher Form -->
-      <form x-show="activeTab === 'staff'" x-cloak method="POST" action="{% url 'portal:login' %}" class="space-y-4">
-        {% csrf_token %}
-        <div>
-          <label class="label">
-            Teacher / Staff Email
-          </label>
-          <input type="email" name="username" x-model="staffEmail" required placeholder="teacher@calischools.ng"
-                 inputmode="email" autocomplete="email" autocapitalize="none"
-                 class="input input-lg">
-        </div>
-
-        <div>
-          <div class="flex justify-between items-center mb-1.5">
-            <label class="label mb-0">
-              Password
-            </label>
-            <button type="button" @click="showPass = !showPass"
-                    class="text-xs text-sky-700 hover:text-sky-900 font-bold flex items-center space-x-1 focus:outline-none cursor-pointer">
-              <span x-text="showPass ? 'Hide' : 'Show'"></span>
-            </button>
-          </div>
-          <div class="relative">
-            <input :type="showPass ? 'text' : 'password'" name="password" x-model="staffPassword" required placeholder="••••••••"
-                   autocomplete="current-password"
-                   class="input input-lg pr-12">
-            <button type="button" @click="showPass = !showPass"
-                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none min-w-[44px] justify-center cursor-pointer"
-                    aria-label="Toggle Password visibility">
-              <svg x-show="!showPass" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-              <svg x-show="showPass" x-cloak class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <button type="submit" 
-                class="btn btn-dark btn-lg btn-block">
-          <span>Open Staff Gradebook</span>
-          <svg class="pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-          </svg>
-        </button>
-      </form>
-
-      <!-- TAB 3: School Admin Form (Principal / Proprietor / Exam Officer) -->
-      <form x-show="activeTab === 'admin'" x-cloak method="POST" action="{% url 'portal:login' %}" class="space-y-4">
-        {% csrf_token %}
-        <div>
-          <label class="label flex items-center justify-between">
-            <span>Administrator Email</span>
-            <span class="badge badge-warning">Full Control</span>
-          </label>
-          <input type="email" name="username" x-model="adminEmail" required placeholder="admin@calischools.ng"
-                 inputmode="email" autocomplete="email" autocapitalize="none"
-                 class="input input-lg">
-        </div>
-
-        <div>
-          <div class="flex justify-between items-center mb-1.5">
-            <label class="label mb-0">
-              Admin Password
-            </label>
-            <button type="button" @click="showAdminPass = !showAdminPass"
-                    class="text-xs text-amber-700 hover:text-amber-900 font-bold flex items-center space-x-1 focus:outline-none cursor-pointer">
-              <span x-text="showAdminPass ? 'Hide' : 'Show'"></span>
-            </button>
-          </div>
-          <div class="relative">
-            <input :type="showAdminPass ? 'text' : 'password'" name="password" x-model="adminPassword" required placeholder="••••••••"
-                   autocomplete="current-password"
-                   class="input input-lg pr-12">
-            <button type="button" @click="showAdminPass = !showAdminPass"
-                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none min-w-[44px] justify-center cursor-pointer"
-                    aria-label="Toggle Password visibility">
-              <svg x-show="!showAdminPass" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-              <svg x-show="showAdminPass" x-cloak class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <button type="submit" 
-                class="btn btn-gold btn-lg btn-block">
-          <span>Sign In to School Admin Portal</span>
-          <svg class="pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-          </svg>
-        </button>
-
-        <!-- Direct Super Admin Console Link -->
-        <div class="pt-2 text-center">
-          <a href="/admin/" 
-             class="text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline inline-flex items-center space-x-1.5">
-            <span>System Administration Console &rarr;</span>
-          </a>
-        </div>
-      </form>
-
-      <!-- Quick Demo Logins Helper -->
-      <div class="mt-6 pt-5 border-t border-slate-100">
-        <p class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5 text-center">
-          Quick Demo Credentials (Click to Auto-Fill)
-        </p>
-        <div class="flex flex-wrap justify-center gap-2">
-          <button @click="fillDemo('admin')" type="button"
-                  class="chip">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> Admin (admin@calischools.ng)
-          </button>
-          <button @click="fillDemo('parent')" type="button"
-                  class="chip">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg> Parent (08031234567)
-          </button>
-          <button @click="fillDemo('staff')" type="button"
-                  class="chip">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg> Teacher (primary.teacher@...)
-          </button>
-        </div>
-      </div>
-
-      <!-- Trust Badges -->
-      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <span class="badge badge-success"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>256-Bit SSL Encrypted</span>
-        <span class="badge badge-info">NDPA 2023 Compliant</span>
-      </div>
     </div>
+
+    <!-- Footer -->
+    <footer class="px-4 py-5 text-center text-xs text-slate-400">
+      &copy; 2026 CALI International Schools. All rights reserved.
+    </footer>
   </main>
-
-  <!-- Footer -->
-  <footer class="p-4 sm:p-6 text-center text-xs text-slate-400 z-20">
-    &copy; 2026 CALI International Schools. All rights reserved.
-  </footer>
 </div>
 {% endblock %}

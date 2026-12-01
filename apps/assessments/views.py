@@ -7,6 +7,21 @@ from django.contrib import messages
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
 from apps.results.calculation import get_grade_and_remark, calculate_subject_positions
 
+# Roles that may open any gradebook regardless of who teaches it.
+ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
+
+
+def _can_manage_sheet(user, sheet):
+    """School staff, the sheet's assigned teacher, or the class teacher
+    responsible for its arm may open or edit a gradebook. Parents and pupils
+    may not."""
+    if user.is_staff or user.role in ADMIN_ROLES:
+        return True
+    if sheet.teacher_id == user.id:
+        return True
+    return user.managed_arms.filter(id=sheet.class_arm_id).exists()
+
+
 @login_required
 def score_sheet_detail(request, sheet_id):
     sheet = get_object_or_404(
@@ -17,6 +32,8 @@ def score_sheet_detail(request, sheet_id):
         ),
         id=sheet_id
     )
+    if not _can_manage_sheet(request.user, sheet):
+        return HttpResponseForbidden("You are not authorized to view this gradebook.")
 
     scores = sheet.scores.select_related('student__user').order_by('student__admission_number')
     level = sheet.class_arm.school_class.level_group
@@ -38,6 +55,8 @@ def update_score_cell(request, score_id):
     )
 
     sheet = score_entry.score_sheet
+    if not _can_manage_sheet(request.user, sheet):
+        return HttpResponseForbidden("You are not authorized to edit this gradebook.")
     if sheet.is_locked:
         return HttpResponseForbidden("Score sheet is locked and approved. Alterations are forbidden.")
 

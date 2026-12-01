@@ -61,6 +61,13 @@ class CaliPortalTestCase(TestCase):
             term_session=self.term_session, class_arm=self.arm, subject=self.subject, status=ResultStatus.DRAFT
         )
 
+        # Assigned subject teacher for the sheet
+        self.teacher_user = User.objects.create_user(
+            username='teacher.gold', first_name='Ada', last_name='Okon', role='CLASS_TEACHER'
+        )
+        self.sheet.teacher = self.teacher_user
+        self.sheet.save(update_fields=['teacher'])
+
         # Student
         self.student_user = User.objects.create_user(
             username='CALI/2026/999', first_name='Tunde', last_name='Bakare', role='STUDENT'
@@ -71,6 +78,12 @@ class CaliPortalTestCase(TestCase):
         self.student = StudentProfile.objects.create(
             user=self.student_user, admission_number='CALI/2026/999', current_arm=self.arm
         )
+
+        # A parent linked to the pupil (must not reach the gradebook)
+        self.parent_user = User.objects.create_user(
+            username='08030000000', first_name='Bola', last_name='Bakare', role='PARENT'
+        )
+        ParentStudentLink.objects.create(student=self.student, parent=self.parent_user)
 
         self.score_entry = StudentScore.objects.create(
             score_sheet=self.sheet, student=self.student, ca1=Decimal('15.0'), ca2=Decimal('15.0'), exam=Decimal('45.0')
@@ -97,7 +110,7 @@ class CaliPortalTestCase(TestCase):
 
     def test_htmx_score_update(self):
         """Tests debounced HTMX cell update recalculates total and grade"""
-        self.client.force_login(self.student_user)
+        self.client.force_login(self.teacher_user)
         response = self.client.post(
             reverse('assessments:update-score-cell', kwargs={'score_id': self.score_entry.id}),
             {'field': 'exam', 'value': '55.0'}
@@ -107,6 +120,52 @@ class CaliPortalTestCase(TestCase):
         self.assertEqual(self.score_entry.exam, Decimal('55.0'))
         self.assertEqual(self.score_entry.total, Decimal('85.0'))
         self.assertEqual(self.score_entry.grade, 'A1')
+
+    def test_gradebook_denies_parents_and_pupils(self):
+        """Parents and pupils must not read or edit a gradebook."""
+        for user in (self.student_user, self.parent_user):
+            self.client.force_login(user)
+
+            detail = self.client.get(
+                reverse('assessments:sheet-detail', kwargs={'sheet_id': self.sheet.id})
+            )
+            self.assertEqual(detail.status_code, 403)
+
+            edit = self.client.post(
+                reverse('assessments:update-score-cell', kwargs={'score_id': self.score_entry.id}),
+                {'field': 'exam', 'value': '59.0'}
+            )
+            self.assertEqual(edit.status_code, 403)
+
+        # The denied requests wrote nothing.
+        self.score_entry.refresh_from_db()
+        self.assertEqual(self.score_entry.exam, Decimal('45.0'))
+
+    def test_unrelated_teacher_cannot_touch_another_gradebook(self):
+        """A teacher not assigned to the sheet cannot open or edit it."""
+        outsider = User.objects.create_user(username='outsider', role='SUBJECT_TEACHER')
+        self.client.force_login(outsider)
+
+        detail = self.client.get(
+            reverse('assessments:sheet-detail', kwargs={'sheet_id': self.sheet.id})
+        )
+        self.assertEqual(detail.status_code, 403)
+
+        edit = self.client.post(
+            reverse('assessments:update-score-cell', kwargs={'score_id': self.score_entry.id}),
+            {'field': 'exam', 'value': '59.0'}
+        )
+        self.assertEqual(edit.status_code, 403)
+
+    def test_assigned_teacher_and_admin_can_open_gradebook(self):
+        """The assigned teacher and administrators retain gradebook access."""
+        admin = User.objects.create_user(username='principal', role='PRINCIPAL')
+        for user in (self.teacher_user, admin):
+            self.client.force_login(user)
+            detail = self.client.get(
+                reverse('assessments:sheet-detail', kwargs={'sheet_id': self.sheet.id})
+            )
+            self.assertEqual(detail.status_code, 200)
 
     def test_fee_paywall_gatekeeper(self):
         """Tests that report cards are strictly locked when fees are unpaid"""
@@ -1016,7 +1075,7 @@ class CaliPortalTestCase(TestCase):
 
     def test_score_entry_ca_over_limit_resets_to_zero(self):
         """Entering a CA above the max wipes the entry to zero and signals the teacher."""
-        self.client.force_login(self.student_user)
+        self.client.force_login(self.teacher_user)
         response = self.client.post(self._cell_url(), {'field': 'ca1', 'value': '200'})
 
         self.assertEqual(response.status_code, 200)
@@ -1027,7 +1086,7 @@ class CaliPortalTestCase(TestCase):
 
     def test_score_entry_exam_over_limit_resets_to_zero(self):
         """Entering an exam score above the max wipes the entry to zero."""
-        self.client.force_login(self.student_user)
+        self.client.force_login(self.teacher_user)
         response = self.client.post(self._cell_url(), {'field': 'exam', 'value': '480'})
 
         self.assertEqual(response.status_code, 200)
@@ -1037,7 +1096,7 @@ class CaliPortalTestCase(TestCase):
 
     def test_score_entry_within_limit_is_saved(self):
         """A valid score at the boundary is stored and the total recalculated."""
-        self.client.force_login(self.student_user)
+        self.client.force_login(self.teacher_user)
         response = self.client.post(self._cell_url(), {'field': 'exam', 'value': '60'})
 
         self.assertEqual(response.status_code, 200)

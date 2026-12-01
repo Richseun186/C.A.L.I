@@ -29,7 +29,7 @@ A secure, multi-tier school management and terminal result portal designed for N
 ## 🚀 Key Features
 
 1. **Multi-Ward Parent Access**: Parents log in once via Phone or Admission Number + PIN to access all their children across Nursery, Primary, and Secondary.
-2. **Strict School Fees Paywall**: Report cards are locked until school fees are cleared; includes direct **Paystack** checkout and bank transfer payment details.
+2. **Strict School Fees Paywall**: Report cards are locked until school fees are cleared. Fee status is recorded by a school administrator from the student directory (there is no online payment gateway yet).
 3. **HTMX Real-Time Gradebook**: Autosaving score entry tables with debounce, instant grade calculations, and offline network loss detection.
 4. **Nigerian National Subject Bank**: Pre-seeded catalog with 82 official curriculum subjects that school administrators can toggle on/off with 1-click.
 5. **Security & NDPA 2023 Compliance**: `django-axes` brute-force lockout, 30-minute session timeouts, child data privacy protection, and state-machine score locking (`Draft` $\rightarrow$ `Submitted` $\rightarrow$ `Reviewed` $\rightarrow$ `Approved & Locked`).

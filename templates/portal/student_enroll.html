@@ -50,16 +50,16 @@
       <div class="card-body">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
           <div class="field">
-            <label class="label">First Name</label>
-            <input type="text" name="first_name" required class="input">
+            <label class="label" for="enroll-first-name">First Name</label>
+            <input type="text" name="first_name" id="enroll-first-name" required class="input">
           </div>
           <div class="field">
-            <label class="label">Last Name</label>
-            <input type="text" name="last_name" required class="input">
+            <label class="label" for="enroll-last-name">Last Name</label>
+            <input type="text" name="last_name" id="enroll-last-name" required class="input">
           </div>
           <div class="field sm:col-span-2">
-            <label class="label">Class Arm</label>
-            <select name="current_arm" required class="select">
+            <label class="label" for="enroll-class-arm">Class Arm</label>
+            <select name="current_arm" id="enroll-class-arm" required class="select">
               <option value="">Select class arm...</option>
               {% for arm in arms %}
                 <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }}) &mdash; {{ arm.school_class.level_group.name }}</option>
@@ -67,19 +67,19 @@
             </select>
           </div>
           <div class="field">
-            <label class="label">Gender</label>
-            <select name="gender" required class="select">
+            <label class="label" for="enroll-gender">Gender</label>
+            <select name="gender" id="enroll-gender" required class="select">
               <option value="M">Male</option>
               <option value="F">Female</option>
             </select>
           </div>
           <div class="field">
-            <label class="label">Date of Birth <span class="text-slate-400">(optional)</span></label>
-            <input type="date" name="date_of_birth" class="input">
+            <label class="label" for="enroll-date-of-birth">Date of Birth <span class="text-slate-400">(optional)</span></label>
+            <input type="date" name="date_of_birth" id="enroll-date-of-birth" class="input">
           </div>
           <div class="field sm:col-span-2">
-            <label class="label">Department <span class="text-slate-400">(Senior Secondary only)</span></label>
-            <select name="department" class="select">
+            <label class="label" for="enroll-department">Department <span class="text-slate-400">(Senior Secondary only)</span></label>
+            <select name="department" id="enroll-department" class="select">
               {% for value, label in department_choices %}
                 <option value="{{ value }}">{{ label }}</option>
               {% endfor %}

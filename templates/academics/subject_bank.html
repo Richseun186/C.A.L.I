@@ -143,17 +143,17 @@
       {% csrf_token %}
       <input type="hidden" name="level" value="{{ active_level }}">
       <div class="sm:col-span-4">
-        <label class="label">Subject Name</label>
-        <input type="text" name="name" required placeholder="e.g. Further Mathematics" class="input">
+        <label class="label" for="subject-name">Subject Name</label>
+        <input type="text" name="name" id="subject-name" required placeholder="e.g. Further Mathematics" class="input">
       </div>
       <div class="sm:col-span-2">
-        <label class="label">Code <span class="text-slate-400">(optional)</span></label>
-        <input type="text" name="code" placeholder="auto" class="input font-mono">
+        <label class="label" for="subject-code">Code <span class="text-slate-400">(optional)</span></label>
+        <input type="text" name="code" id="subject-code" placeholder="auto" class="input font-mono">
       </div>
       {% if active_level == 'SS' %}
         <div class="sm:col-span-2">
-          <label class="label">Department</label>
-          <select name="department" class="select">
+          <label class="label" for="subject-department">Department</label>
+          <select name="department" id="subject-department" class="select">
             <option value="NONE">General</option>
             <option value="SCIENCE">Science</option>
             <option value="ARTS">Arts</option>
@@ -205,17 +205,17 @@
                 class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             {% csrf_token %}
             <div class="sm:col-span-4">
-              <label class="label">Subject Name</label>
-              <input type="text" name="name" value="{{ s.name }}" required class="input">
+              <label class="label" for="subject-edit-name-{{ s.id }}">Subject Name</label>
+              <input type="text" name="name" id="subject-edit-name-{{ s.id }}" value="{{ s.name }}" required class="input">
             </div>
             <div class="sm:col-span-2">
-              <label class="label">Code</label>
-              <input type="text" name="code" value="{{ s.code }}" class="input font-mono">
+              <label class="label" for="subject-edit-code-{{ s.id }}">Code</label>
+              <input type="text" name="code" id="subject-edit-code-{{ s.id }}" value="{{ s.code }}" class="input font-mono">
             </div>
             {% if active_level == 'SS' %}
               <div class="sm:col-span-2">
-                <label class="label">Department</label>
-                <select name="department" class="select">
+                <label class="label" for="subject-edit-department-{{ s.id }}">Department</label>
+                <select name="department" id="subject-edit-department-{{ s.id }}" class="select">
                   <option value="NONE" {% if s.department == 'NONE' %}selected{% endif %}>General</option>
                   <option value="SCIENCE" {% if s.department == 'SCIENCE' %}selected{% endif %}>Science</option>
                   <option value="ARTS" {% if s.department == 'ARTS' %}selected{% endif %}>Arts</option>

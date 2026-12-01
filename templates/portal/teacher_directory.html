@@ -62,16 +62,16 @@
                 x-data="{ section: '' }">
             {% csrf_token %}
             <div class="field">
-              <label class="label">First Name</label>
-              <input type="text" name="first_name" required class="input">
+              <label class="label" for="teacher-first-name">First Name</label>
+              <input type="text" name="first_name" id="teacher-first-name" required class="input">
             </div>
             <div class="field">
-              <label class="label">Last Name</label>
-              <input type="text" name="last_name" required class="input">
+              <label class="label" for="teacher-last-name">Last Name</label>
+              <input type="text" name="last_name" id="teacher-last-name" required class="input">
             </div>
             <div class="field">
-              <label class="label">Section</label>
-              <select name="section" x-model="section" class="select">
+              <label class="label" for="teacher-section">Section</label>
+              <select name="section" id="teacher-section" x-model="section" class="select">
                 <option value="">— Administrative / other role —</option>
                 {% for value, label in section_choices %}
                   <option value="{{ value }}">{{ label }}</option>
@@ -82,16 +82,16 @@
 
             <!-- Administrative roles (no teaching section selected) -->
             <div class="field" x-show="section === ''" x-cloak>
-              <label class="label">Staff Role</label>
-              <select name="role" class="select" :disabled="section !== ''">
+              <label class="label" for="teacher-staff-role">Staff Role</label>
+              <select name="role" id="teacher-staff-role" class="select" :disabled="section !== ''">
                 {% for value, label in staff_role_choices %}
                   <option value="{{ value }}">{{ label }}</option>
                 {% endfor %}
               </select>
             </div>
             <div class="field" x-show="section === ''" x-cloak>
-              <label class="label">Assign as Class Teacher of <span class="text-slate-300">(optional)</span></label>
-              <select name="class_arm" class="select" :disabled="section !== ''">
+              <label class="label" for="teacher-class-arm">Assign as Class Teacher of <span class="text-slate-300">(optional)</span></label>
+              <select name="class_arm" id="teacher-class-arm" class="select" :disabled="section !== ''">
                 <option value="">— Not assigned —</option>
                 {% for arm in arms %}
                   <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
@@ -103,8 +103,8 @@
             <!-- Secondary: form teacher, subject teacher, or both (dual role) -->
             <div x-show="section === 'SECONDARY'" x-cloak>
               <div class="field">
-                <label class="label">Teaching Role(s) <span class="text-slate-300">(tick one or both)</span></label>
-                <div class="flex flex-col gap-2 mt-1">
+                <label class="label" id="teacher-roles-label">Teaching Role(s) <span class="text-slate-300">(tick one or both)</span></label>
+                <div class="flex flex-col gap-2 mt-1" role="group" aria-labelledby="teacher-roles-label">
                   {% for value, label in section_role_choices %}
                     <label class="inline-flex items-center gap-2 text-sm text-slate-600">
                       <input type="checkbox" name="teacher_roles" value="{{ value }}" :disabled="section !== 'SECONDARY'">
@@ -115,8 +115,8 @@
                 <p class="field-hint">Tick both to assign a dual role (form teacher + subject teacher).</p>
               </div>
               <div class="field">
-                <label class="label">Form Teacher of <span class="text-slate-300">(if form teacher)</span></label>
-                <select name="class_arm" class="select" :disabled="section !== 'SECONDARY'">
+                <label class="label" for="teacher-form-class-arm">Form Teacher of <span class="text-slate-300">(if form teacher)</span></label>
+                <select name="class_arm" id="teacher-form-class-arm" class="select" :disabled="section !== 'SECONDARY'">
                   <option value="">— Not assigned —</option>
                   {% for arm in secondary_arms %}
                     <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
@@ -124,8 +124,8 @@
                 </select>
               </div>
               <div class="field">
-                <label class="label">Subjects Taught <span class="text-slate-300">(if subject teacher)</span></label>
-                <select name="subjects" multiple size="6" class="select" :disabled="section !== 'SECONDARY'">
+                <label class="label" for="teacher-subjects">Subjects Taught <span class="text-slate-300">(if subject teacher)</span></label>
+                <select name="subjects" id="teacher-subjects" multiple size="6" class="select" :disabled="section !== 'SECONDARY'">
                   {% for subject in secondary_subjects %}
                     <option value="{{ subject.id }}">{{ subject.name }} — {{ subject.level_group.name }}</option>
                   {% endfor %}
@@ -134,8 +134,8 @@
               </div>
               {% if secondary_bank_subjects %}
                 <div class="field">
-                  <label class="label">Add from Curriculum Bank <span class="text-slate-300">(optional — offers &amp; assigns)</span></label>
-                  <select name="bank_subjects" multiple size="4" class="select" :disabled="section !== 'SECONDARY'">
+                  <label class="label" for="teacher-bank-subjects">Add from Curriculum Bank <span class="text-slate-300">(optional — offers &amp; assigns)</span></label>
+                  <select name="bank_subjects" id="teacher-bank-subjects" multiple size="4" class="select" :disabled="section !== 'SECONDARY'">
                     {% for master in secondary_bank_subjects %}
                       <option value="{{ master.id }}">{{ master.name }} — {{ master.get_level_category_display }}</option>
                     {% endfor %}
@@ -156,8 +156,8 @@
                 <p class="field-hint">This teacher is automatically assigned every Primary subject.</p>
               </div>
               <div class="field">
-                <label class="label">Form Teacher of <span class="text-slate-300">(optional)</span></label>
-                <select name="class_arm" class="select" :disabled="section !== 'PRIMARY'">
+                <label class="label" for="teacher-primary-class-arm">Form Teacher of <span class="text-slate-300">(optional)</span></label>
+                <select name="class_arm" id="teacher-primary-class-arm" class="select" :disabled="section !== 'PRIMARY'">
                   <option value="">— Not assigned —</option>
                   {% for arm in primary_arms %}
                     <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
@@ -166,8 +166,8 @@
               </div>
               {% if primary_bank_subjects %}
                 <div class="field">
-                  <label class="label">Add from Curriculum Bank <span class="text-slate-300">(optional)</span></label>
-                  <select name="bank_subjects" multiple size="4" class="select" :disabled="section !== 'PRIMARY'">
+                  <label class="label" for="teacher-primary-bank-subjects">Add from Curriculum Bank <span class="text-slate-300">(optional)</span></label>
+                  <select name="bank_subjects" id="teacher-primary-bank-subjects" multiple size="4" class="select" :disabled="section !== 'PRIMARY'">
                     {% for master in primary_bank_subjects %}
                       <option value="{{ master.id }}">{{ master.name }}</option>
                     {% endfor %}
@@ -177,16 +177,16 @@
               {% endif %}
             </div>
             <div class="field">
-              <label class="label">Email <span class="text-slate-300">(optional)</span></label>
-              <input type="email" name="email" class="input">
+              <label class="label" for="teacher-email">Email <span class="text-slate-300">(optional)</span></label>
+              <input type="email" name="email" id="teacher-email" class="input">
             </div>
             <div class="field">
-              <label class="label">Phone <span class="text-slate-300">(optional)</span></label>
-              <input type="text" name="phone" class="input">
+              <label class="label" for="teacher-phone">Phone <span class="text-slate-300">(optional)</span></label>
+              <input type="text" name="phone" id="teacher-phone" class="input">
             </div>
             <div class="field">
-              <label class="label">Signature <span class="text-slate-300">(optional)</span></label>
-              <input type="file" name="signature" accept="image/*" class="input">
+              <label class="label" for="teacher-signature">Signature <span class="text-slate-300">(optional)</span></label>
+              <input type="file" name="signature" id="teacher-signature" accept="image/*" class="input">
               <p class="field-hint">Printed on report cards for class teachers. Can be added later.</p>
             </div>
             <button type="submit" class="btn btn-success btn-block">
@@ -283,32 +283,32 @@
                           class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                       {% csrf_token %}
                       <div class="sm:col-span-3 field">
-                        <label class="label">First Name</label>
-                        <input type="text" name="first_name" value="{{ teacher.first_name }}" required class="input">
+                        <label class="label" for="teacher-edit-first-name-{{ teacher.id }}">First Name</label>
+                        <input type="text" name="first_name" id="teacher-edit-first-name-{{ teacher.id }}" value="{{ teacher.first_name }}" required class="input">
                       </div>
                       <div class="sm:col-span-3 field">
-                        <label class="label">Last Name</label>
-                        <input type="text" name="last_name" value="{{ teacher.last_name }}" required class="input">
+                        <label class="label" for="teacher-edit-last-name-{{ teacher.id }}">Last Name</label>
+                        <input type="text" name="last_name" id="teacher-edit-last-name-{{ teacher.id }}" value="{{ teacher.last_name }}" required class="input">
                       </div>
                       <div class="sm:col-span-3 field">
-                        <label class="label">Email</label>
-                        <input type="email" name="email" value="{{ teacher.email|default:'' }}" class="input">
+                        <label class="label" for="teacher-edit-email-{{ teacher.id }}">Email</label>
+                        <input type="email" name="email" id="teacher-edit-email-{{ teacher.id }}" value="{{ teacher.email|default:'' }}" class="input">
                       </div>
                       <div class="sm:col-span-3 field">
-                        <label class="label">Phone</label>
-                        <input type="text" name="phone" value="{{ teacher.phone|default:'' }}" class="input">
+                        <label class="label" for="teacher-edit-phone-{{ teacher.id }}">Phone</label>
+                        <input type="text" name="phone" id="teacher-edit-phone-{{ teacher.id }}" value="{{ teacher.phone|default:'' }}" class="input">
                       </div>
                       <div class="sm:col-span-3 field">
-                        <label class="label">Staff Role</label>
-                        <select name="role" class="select">
+                        <label class="label" for="teacher-edit-staff-role-{{ teacher.id }}">Staff Role</label>
+                        <select name="role" id="teacher-edit-staff-role-{{ teacher.id }}" class="select">
                           {% for value, label in staff_role_choices %}
                             <option value="{{ value }}" {% if value == teacher.role %}selected{% endif %}>{{ label }}</option>
                           {% endfor %}
                         </select>
                       </div>
                       <div class="sm:col-span-3 field">
-                        <label class="label">Section</label>
-                        <select name="section" class="select">
+                        <label class="label" for="teacher-edit-section-{{ teacher.id }}">Section</label>
+                        <select name="section" id="teacher-edit-section-{{ teacher.id }}" class="select">
                           <option value="">— None —</option>
                           {% for value, label in section_choices %}
                             <option value="{{ value }}" {% if value == teacher.teacher_section %}selected{% endif %}>{{ label }}</option>
@@ -316,8 +316,8 @@
                         </select>
                       </div>
                       <div class="sm:col-span-3 field">
-                        <label class="label">Form Teacher of</label>
-                        <select name="class_arm" class="select">
+                        <label class="label" for="teacher-edit-class-arm-{{ teacher.id }}">Form Teacher of</label>
+                        <select name="class_arm" id="teacher-edit-class-arm-{{ teacher.id }}" class="select">
                           <option value="">— Not assigned —</option>
                           {% for arm in arms %}
                             <option value="{{ arm.id }}" {% if arm.class_teacher_id == teacher.id %}selected{% endif %}>{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
@@ -332,8 +332,8 @@
                         </label>
                       </div>
                       <div class="sm:col-span-9 field">
-                        <label class="label">Subjects Taught <span class="text-slate-300">(Secondary teachers)</span></label>
-                        <select name="subjects" multiple size="5" class="select">
+                        <label class="label" for="teacher-edit-subjects-{{ teacher.id }}">Subjects Taught <span class="text-slate-300">(Secondary teachers)</span></label>
+                        <select name="subjects" id="teacher-edit-subjects-{{ teacher.id }}" multiple size="5" class="select">
                           {% for subject in secondary_subjects %}
                             <option value="{{ subject.id }}" {% if subject in teacher.subjects_taught.all %}selected{% endif %}>{{ subject.name }} — {{ subject.level_group.name }}</option>
                           {% endfor %}

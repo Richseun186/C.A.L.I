@@ -138,17 +138,17 @@
           <form x-show="activeTab === 'parent'" method="POST" action="{% url 'portal:login' %}" class="space-y-4">
             {% csrf_token %}
             <div>
-              <label class="label">
+              <label class="label" for="login-parent-username">
                 Admission No. or Registered Phone
               </label>
-              <input type="text" name="username" x-model="parentUsername" required placeholder="e.g. 08031234567 or CALI/2026/001"
+              <input type="text" name="username" id="login-parent-username" x-model="parentUsername" required placeholder="e.g. 08031234567 or CALI/2026/001"
                      autocomplete="username" autocapitalize="none"
                      class="input input-lg">
             </div>
 
             <div>
               <div class="flex justify-between items-center mb-1.5">
-                <label class="label mb-0">
+                <label class="label mb-0" for="login-parent-pin">
                   6-Digit Access PIN
                 </label>
                 <button type="button" @click="showPin = !showPin"
@@ -157,7 +157,7 @@
                 </button>
               </div>
               <div class="relative">
-                <input :type="showPin ? 'text' : 'password'" name="password" x-model="parentPin" maxlength="6" required placeholder="••••••"
+                <input :type="showPin ? 'text' : 'password'" id="login-parent-pin" name="password" x-model="parentPin" maxlength="6" required placeholder="••••••"
                        inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
                        class="input input-lg text-center tracking-[0.35em] font-mono pr-12">
                 <button type="button" @click="showPin = !showPin"
@@ -187,17 +187,17 @@
           <form x-show="activeTab === 'staff'" x-cloak method="POST" action="{% url 'portal:login' %}" class="space-y-4">
             {% csrf_token %}
             <div>
-              <label class="label">
+              <label class="label" for="login-staff-username">
                 Teacher / Staff Email
               </label>
-              <input type="email" name="username" x-model="staffEmail" required placeholder="teacher@calischools.ng"
+              <input type="email" name="username" id="login-staff-username" x-model="staffEmail" required placeholder="teacher@calischools.ng"
                      inputmode="email" autocomplete="email" autocapitalize="none"
                      class="input input-lg">
             </div>
 
             <div>
               <div class="flex justify-between items-center mb-1.5">
-                <label class="label mb-0">
+                <label class="label mb-0" for="login-staff-password">
                   Password
                 </label>
                 <button type="button" @click="showPass = !showPass"
@@ -206,7 +206,7 @@
                 </button>
               </div>
               <div class="relative">
-                <input :type="showPass ? 'text' : 'password'" name="password" x-model="staffPassword" required placeholder="••••••••"
+                <input :type="showPass ? 'text' : 'password'" id="login-staff-password" name="password" x-model="staffPassword" required placeholder="••••••••"
                        autocomplete="current-password"
                        class="input input-lg pr-12">
                 <button type="button" @click="showPass = !showPass"
@@ -236,18 +236,18 @@
           <form x-show="activeTab === 'admin'" x-cloak method="POST" action="{% url 'portal:login' %}" class="space-y-4">
             {% csrf_token %}
             <div>
-              <label class="label flex items-center justify-between">
+              <label class="label flex items-center justify-between" for="login-admin-username">
                 <span>Administrator Email</span>
                 <span class="badge badge-warning">Full Control</span>
               </label>
-              <input type="email" name="username" x-model="adminEmail" required placeholder="admin@calischools.ng"
+              <input type="email" name="username" id="login-admin-username" x-model="adminEmail" required placeholder="admin@calischools.ng"
                      inputmode="email" autocomplete="email" autocapitalize="none"
                      class="input input-lg">
             </div>
 
             <div>
               <div class="flex justify-between items-center mb-1.5">
-                <label class="label mb-0">
+                <label class="label mb-0" for="login-admin-password">
                   Admin Password
                 </label>
                 <button type="button" @click="showAdminPass = !showAdminPass"
@@ -256,7 +256,7 @@
                 </button>
               </div>
               <div class="relative">
-                <input :type="showAdminPass ? 'text' : 'password'" name="password" x-model="adminPassword" required placeholder="••••••••"
+                <input :type="showAdminPass ? 'text' : 'password'" id="login-admin-password" name="password" x-model="adminPassword" required placeholder="••••••••"
                        autocomplete="current-password"
                        class="input input-lg pr-12">
                 <button type="button" @click="showAdminPass = !showAdminPass"

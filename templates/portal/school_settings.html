@@ -22,19 +22,19 @@
       </div>
       <div class="card-body">
         <div class="field">
-          <label class="label">School Name</label>
-          <input type="text" name="name" value="{{ school.name }}" maxlength="200"
+          <label class="label" for="school-name">School Name</label>
+          <input type="text" name="name" id="school-name" value="{{ school.name }}" maxlength="200"
                  placeholder="e.g. CALI International Schools" class="input">
           <p class="field-hint">Printed as the headline on every report card.</p>
         </div>
         <div class="field">
-          <label class="label">School Motto</label>
-          <input type="text" name="motto" value="{{ school.motto }}" maxlength="200"
+          <label class="label" for="school-motto">School Motto</label>
+          <input type="text" name="motto" id="school-motto" value="{{ school.motto }}" maxlength="200"
                  placeholder="e.g. Knowledge, Integrity, Excellence" class="input">
         </div>
         <div class="field">
-          <label class="label">Address / Contact Line</label>
-          <textarea name="address" rows="2"
+          <label class="label" for="school-address">Address / Contact Line</label>
+          <textarea name="address" id="school-address" rows="2"
                     placeholder="e.g. 12 Unity Road, Lagos, Nigeria • info@calischools.ng"
                     class="textarea">{{ school.address }}</textarea>
           <p class="field-hint">Printed under the school name on report cards.</p>
@@ -51,7 +51,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <!-- Logo -->
           <div>
-            <label class="label">School Logo</label>
+            <label class="label" for="school-logo">School Logo</label>
             <div class="file-drop h-28">
               {% if school.logo %}
                 <img src="{{ school.logo.url }}" alt="School logo">
@@ -59,7 +59,7 @@
                 <span class="field-hint">No logo uploaded</span>
               {% endif %}
             </div>
-            <input type="file" name="logo" accept="image/*" class="input mt-2">
+            <input type="file" name="logo" id="school-logo" accept="image/*" class="input mt-2">
             {% if school.logo %}
               <label class="mt-2 flex items-center gap-1.5 field-hint text-rose-600">
                 <input type="checkbox" name="clear_logo" class="checkbox"> <span>Remove logo</span>
@@ -69,7 +69,7 @@
 
           <!-- Principal Signature -->
           <div>
-            <label class="label">Principal Signature</label>
+            <label class="label" for="school-principal-signature">Principal Signature</label>
             <div class="file-drop h-28">
               {% if school.principal_signature %}
                 <img src="{{ school.principal_signature.url }}" alt="Principal signature">
@@ -77,7 +77,7 @@
                 <span class="field-hint">No signature uploaded</span>
               {% endif %}
             </div>
-            <input type="file" name="principal_signature" accept="image/*" class="input mt-2">
+            <input type="file" name="principal_signature" id="school-principal-signature" accept="image/*" class="input mt-2">
             {% if school.principal_signature %}
               <label class="mt-2 flex items-center gap-1.5 field-hint text-rose-600">
                 <input type="checkbox" name="clear_principal_signature" class="checkbox"> <span>Remove signature</span>
@@ -87,7 +87,7 @@
 
           <!-- Class Teacher Signature -->
           <div>
-            <label class="label">Form / Class Teacher Signature</label>
+            <label class="label" for="school-class-teacher-signature">Form / Class Teacher Signature</label>
             <div class="file-drop h-28">
               {% if school.class_teacher_signature %}
                 <img src="{{ school.class_teacher_signature.url }}" alt="Class teacher signature">
@@ -95,7 +95,7 @@
                 <span class="field-hint">No signature uploaded</span>
               {% endif %}
             </div>
-            <input type="file" name="class_teacher_signature" accept="image/*" class="input mt-2">
+            <input type="file" name="class_teacher_signature" id="school-class-teacher-signature" accept="image/*" class="input mt-2">
             {% if school.class_teacher_signature %}
               <label class="mt-2 flex items-center gap-1.5 field-hint text-rose-600">
                 <input type="checkbox" name="clear_class_teacher_signature" class="checkbox"> <span>Remove signature</span>

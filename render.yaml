@@ -1,11 +1,11 @@
-# Render Blueprint for CALI Schools Portal with Neon Platform Backend
+# Render Blueprint for the CALI Schools Portal
 services:
   - type: web
     name: cali-schools-portal
     env: docker
     dockerfilePath: ./Dockerfile
     plan: free
-    region: frankfurt # Low-latency routing to Lagos, Nigeria and Neon eu-central-1
+    region: frankfurt # Low-latency routing to Lagos, Nigeria
     autoDeploy: true
     envVars:
       - key: DJANGO_SETTINGS_MODULE
@@ -13,15 +13,15 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        sync: false # Paste Neon DATABASE_URL here
+        sync: false # Postgres connection string
       - key: CSRF_TRUSTED_ORIGINS
         value: https://portal.calischools.ng,https://calischools.ng
       - key: AWS_ACCESS_KEY_ID
-        sync: false # Neon Object Storage Access Key
+        sync: false # S3-compatible object storage access key
       - key: AWS_SECRET_ACCESS_KEY
-        sync: false # Neon Object Storage Secret Key
+        sync: false # S3-compatible object storage secret key
       - key: AWS_ENDPOINT_URL_S3
-        sync: false # Neon Object Storage Endpoint URL
+        sync: false # S3-compatible object storage endpoint URL
       - key: AWS_REGION
         value: eu-central-1
       - key: AWS_STORAGE_BUCKET_NAME

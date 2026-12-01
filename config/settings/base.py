@@ -9,7 +9,7 @@ env = environ.Env(
     ALLOWED_HOSTS=(list, ['*']),
 )
 
-# Load .env.local first if present (Neon CLI generated), then .env
+# Load .env.local first if present, then .env
 env_local = os.path.join(BASE_DIR, '.env.local')
 env_file = os.path.join(BASE_DIR, '.env')
 if os.path.exists(env_local):
@@ -134,19 +134,11 @@ AXES_LOCKOUT_TEMPLATE = 'portal/lockout.html'
 TERMII_API_KEY = env('TERMII_API_KEY', default='')
 TERMII_SENDER_ID = env('TERMII_SENDER_ID', default='CALISCHOOLS')
 
-# Neon Platform Integrations
-NEON_BRANCH = env('NEON_BRANCH', default='production')
-NEON_BRANCH_ID = env('NEON_BRANCH_ID', default='')
-
-# Neon Auth Configuration (Managed Better Auth / JWKS)
-NEON_AUTH_BASE_URL = env('NEON_AUTH_BASE_URL', default='')
-NEON_AUTH_JWKS_URL = env('NEON_AUTH_JWKS_URL', default='')
-
-# Neon Object Storage (S3-compatible Lakebase Object Storage)
+# Object storage (S3-compatible) for uploaded logos, signatures and branding.
 AWS_ACCESS_KEY_ID = env('AWS_ACCESS_KEY_ID', default=None)
 AWS_SECRET_ACCESS_KEY = env('AWS_SECRET_ACCESS_KEY', default=None)
 AWS_ENDPOINT_URL_S3 = env('AWS_ENDPOINT_URL_S3', default=None)
-AWS_STORAGE_BUCKET_NAME = env('AWS_STORAGE_BUCKET_NAME', default=env('NEON_STORAGE_BUCKET', default='assets'))
+AWS_STORAGE_BUCKET_NAME = env('AWS_STORAGE_BUCKET_NAME', default='assets')
 AWS_S3_REGION_NAME = env('AWS_REGION', default='eu-central-1')
 AWS_S3_SIGNATURE_VERSION = 's3v4'
 AWS_S3_ADDRESSING_STYLE = 'path'

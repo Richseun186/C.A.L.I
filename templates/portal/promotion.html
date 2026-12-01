@@ -24,8 +24,8 @@
     <div class="card-body">
       <div class="flex flex-wrap items-end gap-3">
         <div>
-          <label class="label">Academic Session</label>
-          <select name="session" onchange="this.form.submit()" class="select min-w-[220px]">
+          <label class="label" for="promo-session">Academic Session</label>
+          <select name="session" id="promo-session" onchange="this.form.submit()" class="select min-w-[220px]">
             {% for session in sessions %}
               <option value="{{ session.id }}" {% if selected_session and session.id == selected_session.id %}selected{% endif %}>
                 {{ session.name }}

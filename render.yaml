@@ -14,6 +14,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false # Paste Neon DATABASE_URL here
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://portal.calischools.ng,https://calischools.ng
       - key: AWS_ACCESS_KEY_ID
         sync: false # Neon Object Storage Access Key
       - key: AWS_SECRET_ACCESS_KEY

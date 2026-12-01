@@ -33,10 +33,12 @@ COPY . /app/
 EXPOSE 8000
 
 # Start script: collect static (runtime, with full env), apply migrations,
-# seed catalog, and launch Gunicorn. collectstatic errors are logged but do
-# not block startup; the lenient static storage falls back to original files.
+# seed the reference catalog, and launch Gunicorn. collectstatic errors are
+# logged but do not block startup; the lenient static storage falls back to
+# original files. Demo data is intentionally NOT seeded here — seed_cali_school
+# creates accounts with publicly known passwords and refuses to run with
+# DEBUG off (override locally with --force only against a throwaway database).
 CMD python manage.py collectstatic --noinput --settings=config.settings.production ; \
     python manage.py migrate --noinput && \
-    python manage.py seed_cali_school && \
     python manage.py seed_nigerian_subject_bank && \
     gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --workers 3 --timeout 120

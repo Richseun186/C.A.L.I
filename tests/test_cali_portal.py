@@ -1,5 +1,9 @@
 from decimal import Decimal
+import hashlib
+import hmac
+import json
 import tempfile
+from unittest.mock import patch
 from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -10,7 +14,7 @@ from apps.academics.models import (
     SchoolSettings,
 )
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
-from apps.finance.models import StudentFeeStatus
+from apps.finance.models import StudentFeeStatus, PaymentTransaction
 from apps.results.calculation import get_grade_and_remark, generate_auto_remarks
 from apps.results.models import TermResultSummary, PromotionStatus
 from apps.results.promotion import apply_promotion, build_promotion_preview, next_school_class
@@ -121,6 +125,111 @@ class CaliPortalTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Terminal Result Locked")
         self.assertContains(response, "80000.00")
+
+    def _fee_status(self, total_paid='0.00'):
+        return StudentFeeStatus.objects.create(
+            student=self.student, term_session=self.term_session,
+            total_billed=Decimal('100000.00'), total_paid=Decimal(total_paid),
+            balance=Decimal('100000.00') - Decimal(total_paid),
+        )
+
+    def _webhook_body(self, reference, amount_kobo=5000000):
+        return json.dumps({
+            'event': 'charge.success',
+            'data': {
+                'reference': reference,
+                'amount': amount_kobo,
+                'metadata': {
+                    'student_id': self.student.id,
+                    'term_session_id': self.term_session.id,
+                },
+            },
+        })
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_secret')
+    def test_paystack_webhook_credits_fee_exactly_once_on_retry(self):
+        """Paystack retries webhooks; a repeat delivery must not double-credit fees."""
+        self._fee_status()
+        body = self._webhook_body('PSK_RETRY_REF')
+        signature = hmac.new(b'sk_test_secret', body.encode('utf-8'), hashlib.sha512).hexdigest()
+        url = reverse('finance:paystack-webhook')
+
+        for _ in range(3):
+            response = self.client.post(
+                url, data=body, content_type='application/json',
+                HTTP_X_PAYSTACK_SIGNATURE=signature,
+            )
+            self.assertEqual(response.status_code, 200)
+
+        fee = StudentFeeStatus.objects.get(student=self.student, term_session=self.term_session)
+        self.assertEqual(fee.total_paid, Decimal('50000.00'))
+        self.assertEqual(fee.balance, Decimal('50000.00'))
+        self.assertEqual(PaymentTransaction.objects.filter(reference='PSK_RETRY_REF').count(), 1)
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_secret')
+    def test_paystack_webhook_rejects_invalid_signature(self):
+        """A payload that isn't signed with the secret key must be ignored."""
+        self._fee_status()
+        body = self._webhook_body('PSK_BAD_SIG_REF')
+
+        response = self.client.post(
+            reverse('finance:paystack-webhook'), data=body,
+            content_type='application/json', HTTP_X_PAYSTACK_SIGNATURE='not-the-right-signature',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        fee = StudentFeeStatus.objects.get(student=self.student, term_session=self.term_session)
+        self.assertEqual(fee.total_paid, Decimal('0.00'))
+        self.assertFalse(PaymentTransaction.objects.filter(reference='PSK_BAD_SIG_REF').exists())
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_secret')
+    @patch('apps.finance.views.requests.get')
+    def test_verify_callback_does_not_credit_unverified_payment(self, mock_get):
+        """A reference Paystack reports as failed must never unlock a result."""
+        mock_get.return_value.json.return_value = {'status': False, 'data': {'status': 'failed'}}
+        self._fee_status()
+        self.client.force_login(self.student_user)
+
+        response = self.client.get(reverse('finance:verify-payment') + '?reference=PSK_FAKE_REF')
+
+        self.assertEqual(response.status_code, 302)
+        fee = StudentFeeStatus.objects.get(student=self.student, term_session=self.term_session)
+        self.assertEqual(fee.total_paid, Decimal('0.00'))
+        self.assertFalse(PaymentTransaction.objects.filter(reference='PSK_FAKE_REF').exists())
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_secret')
+    @patch('apps.finance.views.requests.get')
+    def test_verify_callback_credits_verified_payment(self, mock_get):
+        """A reference Paystack confirms as successful credits the fee record once."""
+        mock_get.return_value.json.return_value = {
+            'status': True,
+            'data': {
+                'status': 'success',
+                'amount': 5000000,
+                'metadata': {
+                    'student_id': self.student.id,
+                    'term_session_id': self.term_session.id,
+                },
+            },
+        }
+        self._fee_status()
+        self.client.force_login(self.student_user)
+
+        response = self.client.get(reverse('finance:verify-payment') + '?reference=PSK_GOOD_REF')
+
+        self.assertEqual(response.status_code, 302)
+        fee = StudentFeeStatus.objects.get(student=self.student, term_session=self.term_session)
+        self.assertEqual(fee.total_paid, Decimal('50000.00'))
+        self.assertEqual(PaymentTransaction.objects.filter(reference='PSK_GOOD_REF').count(), 1)
+
+    @override_settings(DEBUG=False)
+    def test_demo_seed_command_refuses_to_run_in_production(self):
+        """Demo accounts with known passwords must never be seeded with DEBUG off."""
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command('seed_cali_school')
 
     def test_student_and_class_directories_accessible_by_admin(self):
         """Tests that administrators can access both Student and Class directories"""

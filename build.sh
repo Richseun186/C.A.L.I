@@ -11,6 +11,7 @@ python manage.py collectstatic --no-input
 # Apply database migrations
 python manage.py migrate
 
-# Seed initial classes, sample users, and Nigerian subject bank
-python manage.py seed_cali_school
+# Seed the Nigerian subject bank (reference catalog only).
+# NOTE: seed_cali_school is intentionally NOT run here — it creates demo
+# accounts with publicly known passwords and refuses to run with DEBUG off.
 python manage.py seed_nigerian_subject_bank

@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from apps.accounts.models import UserRole
@@ -23,7 +24,20 @@ User = get_user_model()
 class Command(BaseCommand):
     help = 'Seeds initial CALI Schools structure, subjects, sample staff, parents, and students'
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--force',
+            action='store_true',
+            help='Run even when DEBUG is off. Creates accounts with known demo passwords; not for production.',
+        )
+
     def handle(self, *args, **options):
+        if not settings.DEBUG and not options['force']:
+            raise CommandError(
+                "Refusing to seed demo data with DEBUG off: this command creates accounts with "
+                "publicly known passwords (e.g. admin@calischools.ng / AdminPass123!). Re-run with "
+                "--force only against a trusted local or staging database."
+            )
         self.stdout.write("Starting CALI Schools data seeding...")
 
         # 1. Super Admin

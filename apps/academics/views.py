@@ -231,3 +231,44 @@ def delete_subject(request, subject_id):
     subject.delete()
     messages.success(request, f"'{name}' has been removed from the curriculum.")
     return redirect(redirect_url)
+
+
+@login_required
+def edit_subject(request, subject_id):
+    """Edit an existing school subject (name, code, department, elective, offered)."""
+    if not _is_admin(request.user):
+        return HttpResponseForbidden("Only school administrators can manage subjects.")
+    if request.method != 'POST':
+        return redirect('academics:subject-bank')
+
+    subject = get_object_or_404(Subject, id=subject_id)
+    level_cat = subject.level_group.category
+    redirect_url = f"/academics/subject-bank/?level={level_cat}"
+
+    name = request.POST.get('name', '').strip()
+    code = request.POST.get('code', '').strip()
+    is_elective = request.POST.get('is_elective') == 'on'
+    is_active = request.POST.get('is_active') == 'on'
+
+    if not name:
+        messages.error(request, "Subject name is required.")
+        return redirect(redirect_url)
+    if Subject.objects.filter(
+        level_group=subject.level_group, name__iexact=name
+    ).exclude(id=subject.id).exists():
+        messages.error(request, f"'{name}' already exists for {subject.level_group.name}.")
+        return redirect(redirect_url)
+
+    subject.name = name
+    subject.code = code or subject.code
+    subject.is_elective = is_elective
+    subject.is_active = is_active
+
+    # Department only applies to Senior Secondary subjects.
+    department = request.POST.get('department')
+    if department in Department.values:
+        subject.department = department
+
+    subject.save()
+    messages.success(request, f"'{name}' has been updated.")
+    return redirect(redirect_url)

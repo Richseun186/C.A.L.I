@@ -7,7 +7,7 @@ from apps.academics.models import (
     LevelGroup, LevelGroupCategory, AssessmentMode,
     AcademicSession, AcademicTerm, TermSession,
     SchoolClass, ClassArm, Subject, StudentProfile, ParentStudentLink,
-    SchoolSettings,
+    SchoolSettings, MasterSubjectBank,
 )
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
 from apps.finance.models import StudentFeeStatus
@@ -553,7 +553,7 @@ class CaliPortalTestCase(TestCase):
         self.assertTrue(Subject.objects.filter(id=subject.id).exists())
 
     def test_non_admin_cannot_manage_subjects(self):
-        """A student account cannot create or delete subjects."""
+        """A student account cannot create, edit or delete subjects."""
         self.client.force_login(self.student_user)
 
         create = self.client.post(
@@ -565,6 +565,51 @@ class CaliPortalTestCase(TestCase):
         delete = self.client.post(reverse('academics:delete-subject', kwargs={'subject_id': subject.id}))
         self.assertEqual(delete.status_code, 403)
         self.assertTrue(Subject.objects.filter(id=subject.id).exists())
+
+        edit = self.client.post(
+            reverse('academics:edit-subject', kwargs={'subject_id': subject.id}),
+            {'name': 'Renamed', 'is_active': 'on'},
+        )
+        self.assertEqual(edit.status_code, 403)
+        subject.refresh_from_db()
+        self.assertEqual(subject.name, 'Biology')
+
+    def test_admin_can_edit_school_subject(self):
+        """Admin edits a subject's name, code, department and offered status."""
+        self.client.force_login(self._make_subject_admin())
+
+        subject = Subject.objects.create(
+            level_group=self.lg_ss, name='Futher Maths', code='F-MTH',
+            department='SCIENCE', is_active=True,
+        )
+        response = self.client.post(
+            reverse('academics:edit-subject', kwargs={'subject_id': subject.id}),
+            {'name': 'Further Mathematics', 'code': 'FMTH', 'department': 'SCIENCE', 'is_elective': 'on'},
+        )
+        self.assertEqual(response.status_code, 302)
+
+        subject.refresh_from_db()
+        self.assertEqual(subject.name, 'Further Mathematics')
+        self.assertEqual(subject.code, 'FMTH')
+        self.assertEqual(subject.department, 'SCIENCE')
+        self.assertTrue(subject.is_elective)
+        # is_active omitted -> the subject is unoffered.
+        self.assertFalse(subject.is_active)
+
+    def test_edit_subject_rejects_duplicate_name(self):
+        """Editing to a name that already exists in the level group is rejected."""
+        self.client.force_login(self._make_subject_admin())
+
+        Subject.objects.create(level_group=self.lg_ss, name='Biology', code='BIO')
+        physics = Subject.objects.create(level_group=self.lg_ss, name='Physics', code='PHY')
+
+        self.client.post(
+            reverse('academics:edit-subject', kwargs={'subject_id': physics.id}),
+            {'name': 'biology', 'code': 'PHY', 'is_active': 'on'},
+        )
+
+        physics.refresh_from_db()
+        self.assertEqual(physics.name, 'Physics')
 
     def _make_admin(self, username='settings-admin@calischools.ng', role='SUPER_ADMIN'):
         admin_user = User.objects.create_user(
@@ -1205,3 +1250,47 @@ class CaliPortalTestCase(TestCase):
         self.assertEqual(pri_arm.class_teacher_id, teacher.pk)
         self.assertTrue(teacher.is_subject_teacher)
         self.assertEqual(teacher.subjects_taught.count(), len(pri_subjects))
+
+    def test_secondary_onboarding_can_offer_subject_from_bank(self):
+        """A curriculum-bank subject picked during onboarding is offered and assigned."""
+        master = MasterSubjectBank.objects.create(
+            name='Further Mathematics', code='F-MTH', level_category=LevelGroupCategory.SS
+        )
+        self.client.force_login(self._make_admin(username='bank-admin@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Bola', 'last_name': 'Ige',
+            'section': 'SECONDARY', 'teacher_roles': ['SUBJECT_TEACHER'],
+            'bank_subjects': [master.id],
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        teacher = User.objects.get(username=creds['identifier'])
+        offered = Subject.objects.get(level_group=self.lg_ss, name='Further Mathematics')
+        self.assertTrue(offered.is_active)
+        self.assertEqual(offered.master_subject_id, master.id)
+        self.assertTrue(teacher.subjects_taught.filter(id=offered.id).exists())
+        self.assertEqual(creds['subject_count'], 1)
+
+    def test_primary_onboarding_offers_bank_subject_and_assigns_it(self):
+        """A bank subject picked for a Primary teacher is offered and included."""
+        _, pri_subjects = self._primary_subject_setup()
+        master = MasterSubjectBank.objects.create(
+            name='Primary Further Studies', code='PRI-FS', level_category=LevelGroupCategory.PRIMARY
+        )
+        self.client.force_login(self._make_admin(username='pri-bank-admin@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Ada', 'last_name': 'Nwosu',
+            'section': 'PRIMARY', 'bank_subjects': [master.id],
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        teacher = User.objects.get(username=creds['identifier'])
+        offered = Subject.objects.get(level_group__category='PRIMARY', name='Primary Further Studies')
+        self.assertTrue(offered.is_active)
+        self.assertTrue(teacher.subjects_taught.filter(id=offered.id).exists())
+        # The auto-assigned Primary set plus the newly offered bank subject.
+        self.assertEqual(teacher.subjects_taught.count(), len(pri_subjects) + 1)

@@ -63,6 +63,41 @@ def _resolve_teaching_roles(section, selected_roles):
     base_role = UserRole.CLASS_TEACHER.value if is_form else UserRole.SUBJECT_TEACHER.value
     return base_role, is_form, is_subject
 
+
+def _offer_bank_subjects(master_ids):
+    """Create or re-activate school Subjects for the given curriculum-bank ids.
+
+    Mirrors the Subject Bank toggle: when an administrator picks a bank subject
+    during onboarding, it is offered for its level group so it can be assigned
+    to the new teacher without a separate trip to the Subject Bank page.
+    """
+    from apps.academics.models import MasterSubjectBank, LevelGroup, Subject
+
+    offered = []
+    masters = MasterSubjectBank.objects.filter(id__in=master_ids)
+    for master in masters:
+        level_group = LevelGroup.objects.filter(category=master.level_category).first()
+        if level_group is None:
+            continue
+        subject, created = Subject.objects.get_or_create(
+            level_group=level_group,
+            name=master.name,
+            defaults={
+                'code': master.code,
+                'department': master.department,
+                'master_subject': master,
+                'is_active': True,
+                'is_elective': not master.is_core,
+            },
+        )
+        if not created and not subject.is_active:
+            subject.is_active = True
+            subject.master_subject = master
+            subject.save(update_fields=['is_active', 'master_subject'])
+        offered.append(subject)
+    return offered
+
+
 def landing_view(request):
     if request.user.is_authenticated:
         return redirect('portal:dashboard')
@@ -303,7 +338,7 @@ def teacher_directory_view(request):
         messages.error(request, "Access restricted to school administrators.")
         return redirect('portal:dashboard')
 
-    from apps.academics.models import ClassArm, Subject, LevelGroupCategory
+    from apps.academics.models import ClassArm, Subject, LevelGroupCategory, MasterSubjectBank
 
     arms = ClassArm.objects.select_related('school_class__level_group').order_by(
         'school_class__order', 'arm_name'
@@ -322,6 +357,22 @@ def teacher_directory_view(request):
         level_group__category__in=secondary_categories, is_active=True
     ).select_related('level_group').order_by('level_group__category', 'name')
 
+    # Curriculum-bank subjects not yet offered by the school, so the onboarding
+    # form can offer-and-assign them in one step.
+    offered_master_ids = set(
+        Subject.objects.filter(
+            level_group__category__in=primary_categories + secondary_categories,
+            is_active=True,
+            master_subject__isnull=False,
+        ).values_list('master_subject_id', flat=True)
+    )
+    primary_bank_subjects = MasterSubjectBank.objects.filter(
+        level_category=LevelGroupCategory.PRIMARY
+    ).exclude(id__in=offered_master_ids).order_by('name')
+    secondary_bank_subjects = MasterSubjectBank.objects.filter(
+        level_category__in=secondary_categories
+    ).exclude(id__in=offered_master_ids).order_by('level_category', 'name')
+
     if request.method == 'POST':
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
@@ -334,29 +385,29 @@ def teacher_directory_view(request):
         error = None
         role = ''
         is_form_teacher = False
+        is_subject_teacher = False
+        selected_subject_ids = set()
+        bank_subject_ids = []
         subjects = Subject.objects.none()
 
         if section in TeacherSection.values:
             role, is_form_teacher, is_subject_teacher = _resolve_teaching_roles(
                 section, request.POST.getlist('teacher_roles')
             )
+            bank_subject_ids = [
+                int(value) for value in request.POST.getlist('bank_subjects') if value.isdigit()
+            ]
             if section == TeacherSection.SECONDARY and not (is_form_teacher or is_subject_teacher):
                 error = "Select at least one Secondary role: form teacher, subject teacher, or both."
             elif is_form_teacher and arm is None:
                 error = "Choose the class arm this teacher will be the form teacher of."
-            elif section == TeacherSection.PRIMARY:
-                # Primary teachers teach every subject offered in the Primary section.
-                subjects = Subject.objects.filter(
-                    level_group__category=LevelGroupCategory.PRIMARY, is_active=True
-                )
-            else:
-                subjects = Subject.objects.filter(
-                    id__in=request.POST.getlist('subjects'),
-                    level_group__category__in=secondary_categories,
-                    is_active=True,
-                )
-                if is_subject_teacher and not subjects.exists():
+            elif section == TeacherSection.SECONDARY:
+                selected_subject_ids = {
+                    int(value) for value in request.POST.getlist('subjects') if value.isdigit()
+                }
+                if is_subject_teacher and not (selected_subject_ids or bank_subject_ids):
                     error = "Select at least one subject for the subject-teacher role."
+            # Primary teachers teach the full Primary set; bank picks are optional.
         else:
             role = request.POST.get('role', '').strip()
             if role not in staff_roles:
@@ -387,6 +438,22 @@ def teacher_directory_view(request):
                 # Optional signature, printed on report cards. Can be added later.
                 signature=request.FILES.get('signature'),
             )
+
+            # Offer any curriculum-bank subjects the administrator picked, then
+            # work out the final subject set for this teacher.
+            offered_subjects = _offer_bank_subjects(bank_subject_ids)
+            if section == TeacherSection.PRIMARY:
+                # Primary teachers teach every subject offered in the Primary section.
+                subjects = Subject.objects.filter(
+                    level_group__category=LevelGroupCategory.PRIMARY, is_active=True
+                )
+            elif section == TeacherSection.SECONDARY:
+                selected_subject_ids.update(subject.id for subject in offered_subjects)
+                subjects = Subject.objects.filter(
+                    id__in=selected_subject_ids,
+                    level_group__category__in=secondary_categories,
+                    is_active=True,
+                )
 
             # Attach the form-teacher role (class arm) and any subject assignments.
             assigned_arm = None
@@ -428,6 +495,8 @@ def teacher_directory_view(request):
         'secondary_arms': secondary_arms,
         'primary_subjects': primary_subjects,
         'secondary_subjects': secondary_subjects,
+        'primary_bank_subjects': primary_bank_subjects,
+        'secondary_bank_subjects': secondary_bank_subjects,
         'staff_role_choices': STAFF_ROLE_CHOICES,
         'section_choices': TeacherSection.choices,
         'section_role_choices': SECTION_ROLE_CHOICES,

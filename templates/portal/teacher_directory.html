@@ -132,6 +132,17 @@
                 </select>
                 <p class="field-hint">Ctrl/Cmd-click to select multiple subjects.</p>
               </div>
+              {% if secondary_bank_subjects %}
+                <div class="field">
+                  <label class="label">Add from Curriculum Bank <span class="text-slate-300">(optional — offers &amp; assigns)</span></label>
+                  <select name="bank_subjects" multiple size="4" class="select" :disabled="section !== 'SECONDARY'">
+                    {% for master in secondary_bank_subjects %}
+                      <option value="{{ master.id }}">{{ master.name }} — {{ master.get_level_category_display }}</option>
+                    {% endfor %}
+                  </select>
+                  <p class="field-hint">Picking a subject here offers it for the school and assigns it to this teacher.</p>
+                </div>
+              {% endif %}
             </div>
 
             <!-- Primary: teaches every Primary subject automatically -->
@@ -153,6 +164,17 @@
                   {% endfor %}
                 </select>
               </div>
+              {% if primary_bank_subjects %}
+                <div class="field">
+                  <label class="label">Add from Curriculum Bank <span class="text-slate-300">(optional)</span></label>
+                  <select name="bank_subjects" multiple size="4" class="select" :disabled="section !== 'PRIMARY'">
+                    {% for master in primary_bank_subjects %}
+                      <option value="{{ master.id }}">{{ master.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <p class="field-hint">Newly offered Primary subjects join this teacher's subject set.</p>
+                </div>
+              {% endif %}
             </div>
             <div class="field">
               <label class="label">Email <span class="text-slate-300">(optional)</span></label>

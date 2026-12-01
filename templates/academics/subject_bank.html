@@ -173,26 +173,70 @@
     <!-- Existing School Subjects -->
     <div class="divide-y divide-slate-100">
       {% for s in school_subjects %}
-        <div class="px-5 py-3 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="mono-tag">{{ s.code }}</span>
-            <span class="cell-strong truncate">{{ s.name }}</span>
-            {% if s.master_subject %}
-              <span class="badge badge-info">National</span>
-            {% else %}
-              <span class="badge badge-brand">Custom</span>
-            {% endif %}
-            {% if s.is_elective %}
-              <span class="badge badge-warning">Elective</span>
-            {% endif %}
-            {% if not s.is_active %}
-              <span class="badge badge-neutral">Unoffered</span>
-            {% endif %}
+        <div class="px-5 py-3" x-data="{ editing: false }">
+          <div class="flex items-center justify-between gap-3" x-show="!editing">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="mono-tag">{{ s.code }}</span>
+              <span class="cell-strong truncate">{{ s.name }}</span>
+              {% if s.master_subject %}
+                <span class="badge badge-info">National</span>
+              {% else %}
+                <span class="badge badge-brand">Custom</span>
+              {% endif %}
+              {% if s.is_elective %}
+                <span class="badge badge-warning">Elective</span>
+              {% endif %}
+              {% if not s.is_active %}
+                <span class="badge badge-neutral">Unoffered</span>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="btn btn-outline btn-sm" @click="editing = true">Edit</button>
+              <form method="POST" action="{% url 'academics:delete-subject' s.id %}"
+                    onsubmit="return confirm('Remove {{ s.name|escapejs }} from the curriculum?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+              </form>
+            </div>
           </div>
-          <form method="POST" action="{% url 'academics:delete-subject' s.id %}"
-                onsubmit="return confirm('Remove {{ s.name|escapejs }} from the curriculum?');">
+
+          <!-- Inline edit form -->
+          <form x-show="editing" x-cloak method="POST" action="{% url 'academics:edit-subject' s.id %}"
+                class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             {% csrf_token %}
-            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+            <div class="sm:col-span-4">
+              <label class="label">Subject Name</label>
+              <input type="text" name="name" value="{{ s.name }}" required class="input">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label">Code</label>
+              <input type="text" name="code" value="{{ s.code }}" class="input font-mono">
+            </div>
+            {% if active_level == 'SS' %}
+              <div class="sm:col-span-2">
+                <label class="label">Department</label>
+                <select name="department" class="select">
+                  <option value="NONE" {% if s.department == 'NONE' %}selected{% endif %}>General</option>
+                  <option value="SCIENCE" {% if s.department == 'SCIENCE' %}selected{% endif %}>Science</option>
+                  <option value="ARTS" {% if s.department == 'ARTS' %}selected{% endif %}>Arts</option>
+                  <option value="COMMERCIAL" {% if s.department == 'COMMERCIAL' %}selected{% endif %}>Commercial</option>
+                </select>
+              </div>
+            {% endif %}
+            <div class="sm:col-span-2 flex items-center gap-4 pb-2">
+              <label class="inline-flex items-center gap-2 page-sub">
+                <input type="checkbox" name="is_elective" class="checkbox" {% if s.is_elective %}checked{% endif %}>
+                Elective
+              </label>
+              <label class="inline-flex items-center gap-2 page-sub">
+                <input type="checkbox" name="is_active" class="checkbox" {% if s.is_active %}checked{% endif %}>
+                Offered
+              </label>
+            </div>
+            <div class="sm:col-span-2 flex items-center gap-2">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              <button type="button" class="btn btn-outline btn-sm" @click="editing = false">Cancel</button>
+            </div>
           </form>
         </div>
       {% empty %}

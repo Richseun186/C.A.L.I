@@ -36,6 +36,15 @@ class UserRole(models.TextChoices):
     PARENT = 'PARENT', 'Parent'
     STUDENT = 'STUDENT', 'Student'
 
+class TeacherSection(models.TextChoices):
+    """The school section a teacher is onboarded into.
+
+    Primary teachers teach every Primary subject; Secondary teachers may hold a
+    form-teacher role, a subject-teacher role, or both (dual role).
+    """
+    PRIMARY = 'PRIMARY', 'Primary'
+    SECONDARY = 'SECONDARY', 'Secondary'
+
 class User(AbstractBaseUser, PermissionsMixin):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True, null=True, blank=True)
@@ -48,6 +57,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     first_name = models.CharField(max_length=60)
     last_name = models.CharField(max_length=60)
     role = models.CharField(max_length=20, choices=UserRole.choices, default=UserRole.STUDENT, db_index=True)
+    teacher_section = models.CharField(
+        max_length=20, choices=TeacherSection.choices, blank=True,
+        help_text="Section a teaching-staff member belongs to (Primary or Secondary).",
+    )
+    subjects_taught = models.ManyToManyField(
+        'academics.Subject', blank=True, related_name='teachers',
+        help_text="Subjects this teacher is responsible for.",
+    )
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(auto_now_add=True)
@@ -68,3 +85,13 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def get_full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def is_form_teacher(self):
+        """True when this user is the class/form teacher of at least one arm."""
+        return self.managed_arms.exists()
+
+    @property
+    def is_subject_teacher(self):
+        """True when this user has been assigned one or more subjects to teach."""
+        return self.subjects_taught.exists()

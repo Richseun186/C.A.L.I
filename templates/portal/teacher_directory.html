@@ -28,7 +28,9 @@
           <h3 class="section-title">Account Created — Share These Credentials</h3>
           <p class="page-sub">
             {{ new_credentials.name }} &bull; {{ new_credentials.role }}
-            {% if new_credentials.assigned_arm %} &bull; Class Teacher of {{ new_credentials.assigned_arm }}{% endif %}
+            {% if new_credentials.section %} &bull; {{ new_credentials.section }} Section{% endif %}
+            {% if new_credentials.assigned_arm %} &bull; Form Teacher of {{ new_credentials.assigned_arm }}{% endif %}
+            {% if new_credentials.subject_count %} &bull; Teaches {{ new_credentials.subject_count }} subject{{ new_credentials.subject_count|pluralize }}{% endif %}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div class="metric text-left">
@@ -56,7 +58,8 @@
           <h3 class="card-title"><svg class="w-5 h-5 inline-block align-text-bottom mr-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>Add New Teacher</h3>
         </div>
         <div class="card-body">
-          <form method="POST" action="{% url 'portal:teachers' %}" enctype="multipart/form-data">
+          <form method="POST" action="{% url 'portal:teachers' %}" enctype="multipart/form-data"
+                x-data="{ section: '' }">
             {% csrf_token %}
             <div class="field">
               <label class="label">First Name</label>
@@ -67,22 +70,89 @@
               <input type="text" name="last_name" required class="input">
             </div>
             <div class="field">
+              <label class="label">Section</label>
+              <select name="section" x-model="section" class="select">
+                <option value="">— Administrative / other role —</option>
+                {% for value, label in section_choices %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+              <p class="field-hint">Primary teachers teach every Primary subject. Secondary teachers may be a form teacher, a subject teacher, or both.</p>
+            </div>
+
+            <!-- Administrative roles (no teaching section selected) -->
+            <div class="field" x-show="section === ''" x-cloak>
               <label class="label">Staff Role</label>
-              <select name="role" required class="select">
+              <select name="role" class="select" :disabled="section !== ''">
                 {% for value, label in staff_role_choices %}
                   <option value="{{ value }}">{{ label }}</option>
                 {% endfor %}
               </select>
             </div>
-            <div class="field">
+            <div class="field" x-show="section === ''" x-cloak>
               <label class="label">Assign as Class Teacher of <span class="text-slate-300">(optional)</span></label>
-              <select name="class_arm" class="select">
+              <select name="class_arm" class="select" :disabled="section !== ''">
                 <option value="">— Not assigned —</option>
                 {% for arm in arms %}
                   <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
                 {% endfor %}
               </select>
               <p class="field-hint">Applies to Class Teacher, Headmistress &amp; Principal roles.</p>
+            </div>
+
+            <!-- Secondary: form teacher, subject teacher, or both (dual role) -->
+            <div x-show="section === 'SECONDARY'" x-cloak>
+              <div class="field">
+                <label class="label">Teaching Role(s) <span class="text-slate-300">(tick one or both)</span></label>
+                <div class="flex flex-col gap-2 mt-1">
+                  {% for value, label in section_role_choices %}
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-600">
+                      <input type="checkbox" name="teacher_roles" value="{{ value }}" :disabled="section !== 'SECONDARY'">
+                      <span>{{ label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <p class="field-hint">Tick both to assign a dual role (form teacher + subject teacher).</p>
+              </div>
+              <div class="field">
+                <label class="label">Form Teacher of <span class="text-slate-300">(if form teacher)</span></label>
+                <select name="class_arm" class="select" :disabled="section !== 'SECONDARY'">
+                  <option value="">— Not assigned —</option>
+                  {% for arm in secondary_arms %}
+                    <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label class="label">Subjects Taught <span class="text-slate-300">(if subject teacher)</span></label>
+                <select name="subjects" multiple size="6" class="select" :disabled="section !== 'SECONDARY'">
+                  {% for subject in secondary_subjects %}
+                    <option value="{{ subject.id }}">{{ subject.name }} — {{ subject.level_group.name }}</option>
+                  {% endfor %}
+                </select>
+                <p class="field-hint">Ctrl/Cmd-click to select multiple subjects.</p>
+              </div>
+            </div>
+
+            <!-- Primary: teaches every Primary subject automatically -->
+            <div x-show="section === 'PRIMARY'" x-cloak>
+              <div class="field">
+                <label class="label">Teaching Role(s)</label>
+                <label class="inline-flex items-center gap-2 text-sm text-slate-600">
+                  <input type="checkbox" name="teacher_roles" value="{{ form_teacher_value }}" :disabled="section !== 'PRIMARY'">
+                  <span>Also a Form Teacher (Class Teacher)</span>
+                </label>
+                <p class="field-hint">This teacher is automatically assigned every Primary subject.</p>
+              </div>
+              <div class="field">
+                <label class="label">Form Teacher of <span class="text-slate-300">(optional)</span></label>
+                <select name="class_arm" class="select" :disabled="section !== 'PRIMARY'">
+                  <option value="">— Not assigned —</option>
+                  {% for arm in primary_arms %}
+                    <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
+                  {% endfor %}
+                </select>
+              </div>
             </div>
             <div class="field">
               <label class="label">Email <span class="text-slate-300">(optional)</span></label>
@@ -139,7 +209,18 @@
                   <td>
                     <span class="mono-tag">{{ teacher.username }}</span>
                   </td>
-                  <td class="cell-strong">{{ teacher.get_role_display }}</td>
+                  <td>
+                    <div class="cell-strong">{{ teacher.get_role_display }}</div>
+                    {% if teacher.teacher_section %}
+                      <span class="text-[10px] font-semibold text-slate-400">{{ teacher.get_teacher_section_display }} Section</span>
+                    {% endif %}
+                    {% if teacher.is_form_teacher %}
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 mt-0.5">Form Teacher</span>
+                    {% endif %}
+                    {% if teacher.is_subject_teacher %}
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 mt-0.5">Subject Teacher ({{ teacher.subjects_taught.all|length }})</span>
+                    {% endif %}
+                  </td>
                   <td>
                     {{ teacher.email|default:"—" }}
                     {% if teacher.phone %}<span class="block text-slate-400 font-mono">{{ teacher.phone }}</span>{% endif %}

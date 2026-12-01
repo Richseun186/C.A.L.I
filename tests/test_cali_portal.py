@@ -1087,3 +1087,121 @@ class CaliPortalTestCase(TestCase):
         self.assertEqual(self.score_entry.exam, Decimal('60.00'))
         self.assertEqual(self.score_entry.total, Decimal('90.00'))  # 15 + 15 + 60
         self.assertNotIn('score-error', response.headers.get('HX-Trigger', ''))
+
+    # ------------------------------------------------------------------
+    # Section-driven teacher onboarding (Primary / Secondary dual roles)
+    # ------------------------------------------------------------------
+    def _primary_subject_setup(self, count=3):
+        """Create a Primary section with arms and subjects, plus a rogue SS subject."""
+        lg_pri = LevelGroup.objects.create(
+            category=LevelGroupCategory.PRIMARY, name='Primary',
+            ca1_max=10, ca2_max=10, exam_max=80, enable_positions=True,
+        )
+        pri_class = SchoolClass.objects.create(level_group=lg_pri, name='Primary 4', code='PRI-4', order=4)
+        pri_arm = ClassArm.objects.create(school_class=pri_class, arm_name='Gold')
+        pri_subjects = [
+            Subject.objects.create(level_group=lg_pri, name=f'Primary Subject {i}', code=f'PRI-{i}')
+            for i in range(count)
+        ]
+        # A non-Primary subject that must never be auto-assigned to a Primary teacher.
+        Subject.objects.create(level_group=self.lg_ss, name='Extra SS Subject', code='SS-EXT', is_active=True)
+        return pri_arm, pri_subjects
+
+    def test_secondary_teacher_can_hold_dual_form_and_subject_role(self):
+        """A secondary teacher can be both form teacher and subject teacher at once."""
+        self.client.force_login(self._make_admin(username='dual-admin@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Dapo',
+            'last_name': 'Adeleke',
+            'section': 'SECONDARY',
+            'teacher_roles': ['FORM_TEACHER', 'SUBJECT_TEACHER'],
+            'class_arm': self.arm.id,
+            'subjects': [self.subject.id],
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        teacher = User.objects.get(username=creds['identifier'])
+        self.assertEqual(teacher.role, 'CLASS_TEACHER')
+        self.assertEqual(teacher.teacher_section, 'SECONDARY')
+        self.assertTrue(teacher.is_form_teacher)
+        self.assertTrue(teacher.is_subject_teacher)
+        self.assertTrue(teacher.subjects_taught.filter(id=self.subject.id).exists())
+
+        self.arm.refresh_from_db()
+        self.assertEqual(self.arm.class_teacher_id, teacher.pk)
+        self.assertEqual(creds['assigned_arm'], str(self.arm))
+        self.assertEqual(creds['subject_count'], 1)
+
+    def test_secondary_subject_teacher_only_is_not_a_form_teacher(self):
+        """A secondary subject teacher without the form role is not attached to an arm."""
+        self.client.force_login(self._make_admin(username='subj-admin@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Nkem',
+            'last_name': 'Obi',
+            'section': 'SECONDARY',
+            'teacher_roles': ['SUBJECT_TEACHER'],
+            'subjects': [self.subject.id],
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        teacher = User.objects.get(username=creds['identifier'])
+        self.assertEqual(teacher.role, 'SUBJECT_TEACHER')
+        self.assertFalse(teacher.is_form_teacher)
+        self.assertEqual(creds['assigned_arm'], None)
+        self.assertEqual(creds['subject_count'], 1)
+
+    def test_secondary_onboarding_requires_at_least_one_role(self):
+        """Onboarding a secondary teacher without ticking a role is rejected."""
+        self.client.force_login(self._make_admin(username='norole-admin@calischools.ng'))
+        before = User.objects.count()
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'No', 'last_name': 'Role', 'section': 'SECONDARY',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context['new_credentials'])
+        self.assertEqual(User.objects.count(), before)
+
+    def test_primary_teacher_is_assigned_every_primary_subject(self):
+        """Primary onboarding auto-assigns the full Primary subject set."""
+        _, pri_subjects = self._primary_subject_setup()
+        self.client.force_login(self._make_admin(username='pri-admin@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Funke', 'last_name': 'Adebayo', 'section': 'PRIMARY',
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        teacher = User.objects.get(username=creds['identifier'])
+        self.assertEqual(teacher.role, 'SUBJECT_TEACHER')
+        self.assertEqual(teacher.teacher_section, 'PRIMARY')
+        self.assertEqual(teacher.subjects_taught.count(), len(pri_subjects))
+        for subject in pri_subjects:
+            self.assertTrue(teacher.subjects_taught.filter(id=subject.id).exists())
+        # Subjects from other sections are never attached.
+        self.assertFalse(teacher.subjects_taught.filter(level_group__category='SS').exists())
+        self.assertEqual(creds['subject_count'], len(pri_subjects))
+
+    def test_primary_teacher_can_also_be_form_teacher(self):
+        """A Primary teacher may additionally be the form teacher of an arm."""
+        pri_arm, pri_subjects = self._primary_subject_setup()
+        self.client.force_login(self._make_admin(username='pri-form-admin@calischools.ng'))
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Kemi', 'last_name': 'Bello',
+            'section': 'PRIMARY', 'teacher_roles': ['FORM_TEACHER'], 'class_arm': pri_arm.id,
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        teacher = User.objects.get(username=creds['identifier'])
+        self.assertEqual(teacher.role, 'CLASS_TEACHER')
+        pri_arm.refresh_from_db()
+        self.assertEqual(pri_arm.class_teacher_id, teacher.pk)
+        self.assertTrue(teacher.is_subject_teacher)
+        self.assertEqual(teacher.subjects_taught.count(), len(pri_subjects))

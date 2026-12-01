@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.db.models import Count
 from django.utils.dateparse import parse_date
 from apps.academics.models import TermSession, StudentProfile
-from apps.accounts.models import UserRole
+from apps.accounts.models import UserRole, TeacherSection
 from apps.accounts.utils import (
     generate_access_pin,
     generate_admission_number,
@@ -38,6 +38,30 @@ STAFF_ID_PREFIXES = {
     UserRole.PRINCIPAL.value: 'PRI',
     UserRole.EXAM_OFFICER.value: 'EXM',
 }
+
+# Teaching-role checkboxes offered when onboarding by school section.
+# Secondary teachers may hold both roles at once (dual role).
+SECTION_ROLE_FORM_TEACHER = 'FORM_TEACHER'
+SECTION_ROLE_SUBJECT_TEACHER = 'SUBJECT_TEACHER'
+SECTION_ROLE_CHOICES = [
+    (SECTION_ROLE_FORM_TEACHER, 'Form Teacher (Class Teacher)'),
+    (SECTION_ROLE_SUBJECT_TEACHER, 'Subject Teacher'),
+]
+
+
+def _resolve_teaching_roles(section, selected_roles):
+    """Map the onboarding checkboxes to a base role plus form/subject flags.
+
+    Primary teachers teach the full Primary subject set, so they are always
+    classed as subject teachers (and may additionally be a form teacher).
+    Secondary teachers keep exactly the roles the administrator ticked.
+    """
+    is_form = SECTION_ROLE_FORM_TEACHER in selected_roles
+    is_subject = SECTION_ROLE_SUBJECT_TEACHER in selected_roles
+    if section == TeacherSection.PRIMARY:
+        is_subject = True
+    base_role = UserRole.CLASS_TEACHER.value if is_form else UserRole.SUBJECT_TEACHER.value
+    return base_role, is_form, is_subject
 
 def landing_view(request):
     if request.user.is_authenticated:
@@ -268,13 +292,18 @@ def teacher_directory_view(request):
     Staff Onboarding tool for School Administrators.
     Lists existing teaching staff and adds a new teacher whose staff ID and
     password are generated automatically by the system.
+
+    Teaching staff may be onboarded by school section:
+      * Primary   — the teacher teaches every Primary subject automatically.
+      * Secondary — the administrator may grant the form-teacher role, the
+                    subject-teacher role, or both at once (dual role).
     """
     user = request.user
     if not (user.is_staff or user.role in ADMIN_ROLES):
         messages.error(request, "Access restricted to school administrators.")
         return redirect('portal:dashboard')
 
-    from apps.academics.models import ClassArm
+    from apps.academics.models import ClassArm, Subject, LevelGroupCategory
 
     arms = ClassArm.objects.select_related('school_class__level_group').order_by(
         'school_class__order', 'arm_name'
@@ -282,21 +311,66 @@ def teacher_directory_view(request):
     staff_roles = [value for value, _ in STAFF_ROLE_CHOICES]
     new_credentials = None
 
+    primary_categories = [LevelGroupCategory.EARLY_YEARS, LevelGroupCategory.PRIMARY]
+    secondary_categories = [LevelGroupCategory.JSS, LevelGroupCategory.SS]
+    primary_arms = [a for a in arms if a.school_class.level_group.category in primary_categories]
+    secondary_arms = [a for a in arms if a.school_class.level_group.category in secondary_categories]
+    primary_subjects = Subject.objects.filter(
+        level_group__category=LevelGroupCategory.PRIMARY, is_active=True
+    ).order_by('name')
+    secondary_subjects = Subject.objects.filter(
+        level_group__category__in=secondary_categories, is_active=True
+    ).select_related('level_group').order_by('level_group__category', 'name')
+
     if request.method == 'POST':
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip() or None
         phone = request.POST.get('phone', '').strip() or None
-        role = request.POST.get('role', '').strip()
+        section = request.POST.get('section', '').strip()
         arm_id = request.POST.get('class_arm', '').strip()
         arm = ClassArm.objects.filter(id=int(arm_id)).first() if arm_id.isdigit() else None
 
+        error = None
+        role = ''
+        is_form_teacher = False
+        subjects = Subject.objects.none()
+
+        if section in TeacherSection.values:
+            role, is_form_teacher, is_subject_teacher = _resolve_teaching_roles(
+                section, request.POST.getlist('teacher_roles')
+            )
+            if section == TeacherSection.SECONDARY and not (is_form_teacher or is_subject_teacher):
+                error = "Select at least one Secondary role: form teacher, subject teacher, or both."
+            elif is_form_teacher and arm is None:
+                error = "Choose the class arm this teacher will be the form teacher of."
+            elif section == TeacherSection.PRIMARY:
+                # Primary teachers teach every subject offered in the Primary section.
+                subjects = Subject.objects.filter(
+                    level_group__category=LevelGroupCategory.PRIMARY, is_active=True
+                )
+            else:
+                subjects = Subject.objects.filter(
+                    id__in=request.POST.getlist('subjects'),
+                    level_group__category__in=secondary_categories,
+                    is_active=True,
+                )
+                if is_subject_teacher and not subjects.exists():
+                    error = "Select at least one subject for the subject-teacher role."
+        else:
+            role = request.POST.get('role', '').strip()
+            if role not in staff_roles:
+                error = "Please select a valid staff role."
+            elif arm and role in CLASS_TEACHER_ROLES:
+                is_form_teacher = True
+
         if not first_name or not last_name:
-            messages.error(request, "First name and last name are required.")
-        elif role not in staff_roles:
-            messages.error(request, "Please select a valid staff role.")
-        elif email and User.objects.filter(email__iexact=email).exists():
-            messages.error(request, "A user with that email already exists.")
+            error = "First name and last name are required."
+        elif error is None and email and User.objects.filter(email__iexact=email).exists():
+            error = "A user with that email already exists."
+
+        if error:
+            messages.error(request, error)
         else:
             staff_id = generate_staff_id(prefix=STAFF_ID_PREFIXES.get(role, 'STF'))
             password = generate_staff_password()
@@ -309,24 +383,30 @@ def teacher_directory_view(request):
                 last_name=last_name,
                 role=role,
                 is_staff=role in ADMIN_ROLES,
+                teacher_section=section if section in TeacherSection.values else '',
                 # Optional signature, printed on report cards. Can be added later.
                 signature=request.FILES.get('signature'),
             )
 
-            # Optionally attach the new staff member as a class arm's class teacher.
+            # Attach the form-teacher role (class arm) and any subject assignments.
             assigned_arm = None
-            if arm and role in CLASS_TEACHER_ROLES:
+            if is_form_teacher and arm:
                 arm.class_teacher = new_user
                 arm.save(update_fields=['class_teacher'])
                 assigned_arm = str(arm)
+            if subjects:
+                new_user.subjects_taught.set(subjects)
 
             new_credentials = {
                 'name': new_user.get_full_name(),
                 'role': new_user.get_role_display(),
+                'section': new_user.get_teacher_section_display(),
                 'identifier_label': 'Staff ID',
                 'identifier': staff_id,
                 'password': password,
                 'assigned_arm': assigned_arm,
+                'is_form_teacher': is_form_teacher,
+                'subject_count': subjects.count(),
             }
             if assigned_arm:
                 messages.success(
@@ -337,13 +417,21 @@ def teacher_directory_view(request):
 
     teachers = (
         User.objects.filter(role__in=staff_roles)
+        .prefetch_related('subjects_taught', 'managed_arms__school_class')
         .order_by('role', 'first_name', 'last_name')
     )
 
     return render(request, 'portal/teacher_directory.html', {
         'teachers': teachers,
         'arms': arms,
+        'primary_arms': primary_arms,
+        'secondary_arms': secondary_arms,
+        'primary_subjects': primary_subjects,
+        'secondary_subjects': secondary_subjects,
         'staff_role_choices': STAFF_ROLE_CHOICES,
+        'section_choices': TeacherSection.choices,
+        'section_role_choices': SECTION_ROLE_CHOICES,
+        'form_teacher_value': SECTION_ROLE_FORM_TEACHER,
         'new_credentials': new_credentials,
     })
 

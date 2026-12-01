@@ -1,13 +1,13 @@
 <tr id="row-{{ score.id }}" class="hover:bg-slate-50 transition-colors">
-  <td class="whitespace-nowrap">
+  <td data-label="Adm No." class="whitespace-nowrap">
     <span class="mono-tag">{{ score.student.admission_number }}</span>
   </td>
-  <td class="whitespace-nowrap">
+  <td data-label="Pupil" class="whitespace-nowrap">
     <span class="cell-strong">{{ score.student.user.get_full_name }}</span>
   </td>
 
   <!-- CA 1 Input -->
-  <td class="text-center">
+  <td data-label="CA 1" class="text-center">
     {% if sheet.is_locked %}
       <span class="font-mono text-sm font-bold text-slate-700">{{ score.ca1 }}</span>
     {% else %}
@@ -27,7 +27,7 @@
   </td>
 
   <!-- CA 2 Input -->
-  <td class="text-center">
+  <td data-label="CA 2" class="text-center">
     {% if sheet.is_locked %}
       <span class="font-mono text-sm font-bold text-slate-700">{{ score.ca2 }}</span>
     {% else %}
@@ -47,7 +47,7 @@
   </td>
 
   <!-- Exam Input -->
-  <td class="text-center">
+  <td data-label="Exam" class="text-center">
     {% if sheet.is_locked %}
       <span class="font-mono text-sm font-bold text-slate-700">{{ score.exam }}</span>
     {% else %}
@@ -67,17 +67,17 @@
   </td>
 
   <!-- Total & Grade Auto-Calculated -->
-  <td class="text-center font-mono font-black text-slate-900 text-sm">
+  <td data-label="Total" class="text-center font-mono font-black text-slate-900 text-sm">
     {{ score.total }}
   </td>
 
-  <td class="text-center">
+  <td data-label="Grade" class="text-center">
     <span class="badge {% if score.grade in 'A,A1,B,B2,B3,EX' %}badge-success{% elif score.grade in 'C,C4,C5,C6,ME' %}badge-info{% elif score.grade in 'P,D7,E8,DV' %}badge-warning{% else %}badge-danger{% endif %}">
       {{ score.grade|default:"-" }}
     </span>
   </td>
 
-  <td class="whitespace-nowrap">
+  <td data-label="Remark" class="whitespace-nowrap">
     {{ score.remark|default:"-" }}
   </td>
 </tr>

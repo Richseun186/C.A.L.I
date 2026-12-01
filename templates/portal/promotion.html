@@ -53,9 +53,9 @@
       {% csrf_token %}
       <input type="hidden" name="session" value="{{ selected_session.id }}">
 
-      <div class="card">
+      <div class="card table-card">
         <div class="table-wrap">
-          <table class="table">
+          <table class="table table-stack">
             <thead>
               <tr>
                 <th>Pupil / Student</th>
@@ -69,24 +69,24 @@
             <tbody>
               {% for row in rows %}
                 <tr>
-                  <td>
+                  <td data-label="Pupil / Student" class="cell-wide">
                     <div class="cell-strong">{{ row.student.user.get_full_name }}</div>
                     <div class="field-hint">Next: {{ row.target_class }}</div>
                   </td>
-                  <td>
+                  <td data-label="Admission No">
                     <span class="mono-tag">{{ row.student.admission_number }}</span>
                   </td>
-                  <td class="cell-strong">
+                  <td data-label="Current Class" class="cell-strong">
                     {{ row.current_class }} ({{ row.current_arm }})
                   </td>
-                  <td class="text-center">
+                  <td data-label="Session Avg" class="text-center">
                     {% if row.average is not None %}
                       <span class="cell-strong font-mono">{{ row.average }}%</span>
                     {% else %}
                       <span class="text-slate-400">&mdash;</span>
                     {% endif %}
                   </td>
-                  <td>
+                  <td data-label="Proposed Decision">
                     {% if row.proposed_status == 'PROMOTED' %}
                       <span class="badge badge-success">Promoted</span>
                     {% elif row.proposed_status == 'PROMOTED_ON_TRIAL' %}
@@ -99,7 +99,7 @@
                       <span class="badge badge-neutral">Pending</span>
                     {% endif %}
                   </td>
-                  <td class="text-center">
+                  <td data-label="Promote Anyway" class="text-center">
                     {% if row.proposed_status == 'REPEAT' %}
                       <input type="checkbox" name="force_promote" value="{{ row.student.id }}" class="checkbox">
                     {% else %}

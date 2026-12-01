@@ -616,6 +616,82 @@ html.is-navigating #cali-navigation-progress span { animation: navigationSweep .
 .mono-tag { font-family: var(--font-mono); font-weight: 600; color: var(--text); background: var(--surface-3); padding: .16rem .5rem; border-radius: 6px; font-size: .73rem; border: 1px solid var(--border); }
 
 /* =============================================================================
+   8b. RESPONSIVE STACKED TABLES (mobile card layout)
+   -----------------------------------------------------------------------------
+   Add .table-stack to a <table> and a data-label="…" to each <td>; below 768px
+   every row becomes a self-contained card with left-aligned field labels.
+   Wrap the table in a .card.table-card so the container border drops away and
+   each stacked row reads as its own card. Cells that should span the full card
+   width (inline edit panels, action bars) take the .cell-wide class.
+   ============================================================================= */
+@media (max-width: 767px) {
+  .table-card { border: 0; background: transparent; box-shadow: none; }
+  .table-card > .table-wrap { overflow: visible; }
+
+  .table-stack, .table-stack tbody { display: block; }
+  .table-stack thead { display: none; }
+
+  .table-stack tbody tr {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--sh-xs);
+    margin-bottom: .8rem;
+    overflow: hidden;
+  }
+  .table-stack tbody tr:last-child { margin-bottom: 0; }
+  .table-stack tbody tr:hover { background: var(--surface); box-shadow: var(--sh-md); }
+
+  .table-stack tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: .6rem .95rem;
+    border-bottom: 1px dashed var(--border);
+    text-align: right;
+    font-size: .82rem;
+  }
+  .table-stack tbody td:last-child { border-bottom: 0; }
+  .table-stack tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 40%;
+    text-align: left;
+    font-size: .6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text-3);
+    padding-top: .12rem;
+  }
+  .table-stack tbody td[data-label=""]::before,
+  .table-stack tbody td:not([data-label])::before { content: none; }
+
+  .table-stack tbody td.cell-wide { display: block; text-align: left; }
+  .table-stack tbody td.cell-wide::before { content: none; }
+  /* Comfortable tap targets inside stacked cards */
+  .table-stack tbody td .btn { min-height: 2.15rem; }
+}
+
+/* Mobile shell polish */
+@media (max-width: 640px) {
+  .app-content { padding: 1.15rem .85rem 3rem; }
+  .app-topbar { padding: .7rem .85rem; gap: .55rem; }
+  .topbar-title h2 { font-size: 1.02rem; }
+  .topbar-title p { font-size: .68rem; }
+  .topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .page-title { font-size: 1.5rem; }
+  .section-head { padding-bottom: .85rem; }
+  .card-head { padding: .85rem 1rem; }
+  .card-body { padding: 1.05rem; }
+  .card-foot { padding: .9rem 1rem; }
+  /* 16px inputs stop mobile browsers zooming the page on focus */
+  .input, .select, .textarea { font-size: 16px; }
+}
+
+/* =============================================================================
    9. FORMS
    ============================================================================= */
 .label { display: block; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--text-2); margin-bottom: .45rem; }

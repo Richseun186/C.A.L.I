@@ -63,7 +63,7 @@
   </div>
 
   <!-- Interactive Score Sheet -->
-  <div class="card">
+  <div class="card table-card">
     <div class="card-head">
       <p class="text-xs text-slate-500 font-medium">
         Scores are <strong class="text-slate-700">automatically saved</strong> as you type. Use <span class="kbd">Tab</span> to jump across inputs.
@@ -74,7 +74,7 @@
     </div>
 
     <div class="table-wrap">
-      <table class="table">
+      <table class="table table-stack">
         <thead>
           <tr>
             <th>Adm No.</th>
@@ -92,7 +92,7 @@
             {% include 'gradebook/partials/score_row.html' %}
           {% empty %}
             <tr>
-              <td colspan="8" class="text-center py-12 text-slate-400 text-xs font-medium">
+              <td colspan="8" class="cell-wide text-center py-12 text-slate-400 text-xs font-medium">
                 No pupils currently enrolled in this class arm.
               </td>
             </tr>

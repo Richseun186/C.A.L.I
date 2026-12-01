@@ -93,9 +93,9 @@
 
   <!-- Student List / Table -->
   {% if students %}
-    <div class="card">
+    <div class="card table-card">
       <div class="table-wrap">
-        <table class="table">
+        <table class="table table-stack">
           <thead>
             <tr>
               <th>Pupil / Student</th>
@@ -111,7 +111,7 @@
             {% for student in students %}
               <tr>
                 <!-- Name & Photo -->
-                <td>
+                <td data-label="Student" class="cell-wide">
                   <div class="flex items-center gap-3">
                     {% if student.passport_photo %}
                       <img src="{{ student.passport_photo.url }}"
@@ -136,25 +136,25 @@
                 </td>
 
                 <!-- Admission Number -->
-                <td>
+                <td data-label="Admission No">
                   <span class="mono-tag">{{ student.admission_number }}</span>
                 </td>
 
                 <!-- Class & Arm -->
-                <td>
+                <td data-label="Class &amp; Arm">
                   <div class="cell-strong">{{ student.current_arm.school_class.name }}</div>
                   <div class="text-[11px] text-sky-600 font-semibold">Arm: {{ student.current_arm.arm_name }}</div>
                 </td>
 
                 <!-- Level Section -->
-                <td>
+                <td data-label="Section">
                   <span class="badge {% if 'Early' in student.current_arm.school_class.level_group.name %}badge-gold{% elif 'Primary' in student.current_arm.school_class.level_group.name %}badge-success{% elif 'JSS' in student.current_arm.school_class.level_group.name %}badge-info{% elif 'SSS' in student.current_arm.school_class.level_group.name %}badge-brand{% else %}badge-neutral{% endif %}">
                     {{ student.current_arm.school_class.level_group.name }}
                   </span>
                 </td>
 
                 <!-- Guardian -->
-                <td>
+                <td data-label="Guardian / Parent">
                   {% with parent_link=student.parents.first %}
                     {% if parent_link %}
                       <div class="cell-strong">{{ parent_link.parent.get_full_name }}</div>
@@ -168,7 +168,7 @@
                 </td>
 
                 <!-- Fee Status -->
-                <td>
+                <td data-label="Fee Status">
                   {% if student.fee_status_record and student.fee_status_record.has_cleared_fees %}
                     <span class="badge badge-success">
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,7 +198,7 @@
                 </td>
 
                 <!-- Actions -->
-                <td class="text-right whitespace-nowrap">
+                <td data-label="Actions" class="cell-wide text-right whitespace-nowrap">
                   <div class="flex items-center justify-end gap-2">
                     {% if current_term %}
                       <a href="{% url 'results:view-report' current_term.id student.id %}" class="btn btn-dark btn-sm">

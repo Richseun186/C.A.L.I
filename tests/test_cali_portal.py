@@ -2,6 +2,8 @@ from decimal import Decimal
 import tempfile
 from django.test import TestCase, Client, override_settings
 from django.urls import reverse
+from django.core import mail
+from django.core.management import call_command
 from django.contrib.auth import get_user_model
 from apps.academics.models import (
     LevelGroup, LevelGroupCategory, AssessmentMode,
@@ -1380,3 +1382,102 @@ class CaliPortalTestCase(TestCase):
         self.assertTrue(teacher.subjects_taught.filter(id=offered.id).exists())
         # The auto-assigned Primary set plus the newly offered bank subject.
         self.assertEqual(teacher.subjects_taught.count(), len(pri_subjects) + 1)
+
+
+class EmailNotificationTestCase(TestCase):
+    """Transactional email is sent on the three tracked notification events."""
+
+    def setUp(self):
+        self.client = Client()
+        self.session = AcademicSession.objects.create(
+            name='2030/2031', start_date='2030-09-01', end_date='2031-07-20', is_active=True
+        )
+        self.term_session = TermSession.objects.create(
+            session=self.session, term=AcademicTerm.FIRST, is_current=True
+        )
+        self.level = LevelGroup.objects.create(
+            category=LevelGroupCategory.SS, name='Senior Secondary',
+            ca1_max=20, ca2_max=20, exam_max=60,
+        )
+        self.school_class = SchoolClass.objects.create(
+            level_group=self.level, name='SS 1', code='SS1'
+        )
+        self.arm = ClassArm.objects.create(school_class=self.school_class, arm_name='Gold')
+
+        self.student_user = User.objects.create_user(
+            username='CALI/2030/001', first_name='Ada', last_name='Bakare', role='STUDENT'
+        )
+        self.student = StudentProfile.objects.create(
+            user=self.student_user, admission_number='CALI/2030/001', current_arm=self.arm
+        )
+        self.guardian = User.objects.create_user(
+            username='08031112222', email='guardian@example.com',
+            first_name='Bola', last_name='Bakare', role='PARENT',
+        )
+        ParentStudentLink.objects.create(student=self.student, parent=self.guardian)
+
+    def _admin(self):
+        return User.objects.create_user(
+            username='notify-admin@example.com', email='notify-admin@example.com',
+            role='SUPER_ADMIN', is_staff=True,
+        )
+
+    def test_staff_onboarding_emails_credentials(self):
+        """Onboarding a teacher with an email sends their staff ID and password."""
+        self.client.force_login(self._admin())
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Ngozi', 'last_name': 'Balogun',
+            'email': 'ngozi@example.com', 'role': 'CLASS_TEACHER',
+        })
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ['ngozi@example.com'])
+        staff_id = response.context['new_credentials']['identifier']
+        self.assertIn(staff_id, message.body)
+
+    def test_staff_onboarding_without_email_sends_nothing(self):
+        """No email address means no notification, and no error."""
+        self.client.force_login(self._admin())
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'No', 'last_name': 'Email', 'role': 'CLASS_TEACHER',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_fee_clearance_toggle_emails_guardians(self):
+        """Toggling fee clearance notifies every guardian with an address."""
+        self.client.force_login(self._admin())
+        response = self.client.post(
+            reverse('finance:toggle-clearance', args=[self.student.id])
+        )
+        self.assertEqual(response.status_code, 302)
+
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ['guardian@example.com'])
+        self.assertIn('CALI/2030/001', message.body)
+
+    def test_publish_results_marks_and_emails_guardians(self):
+        """Publishing a term flags the summary and emails each pupil's guardians."""
+        summary = TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('72.00'),
+        )
+        call_command('publish_results', self.term_session.id)
+
+        summary.refresh_from_db()
+        self.assertTrue(summary.is_published)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('guardian@example.com', mail.outbox[0].to)
+
+    def test_publish_results_no_email_flag_skips_sending(self):
+        """--no-email still publishes the results but sends nothing."""
+        summary = TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('72.00'),
+        )
+        call_command('publish_results', self.term_session.id, no_email=True)
+
+        summary.refresh_from_db()
+        self.assertTrue(summary.is_published)
+        self.assertEqual(len(mail.outbox), 0)

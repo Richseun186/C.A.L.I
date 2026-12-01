@@ -16,6 +16,7 @@ from apps.accounts.utils import (
     generate_staff_password,
 )
 from apps.results.models import TermResultSummary
+from apps.notifications import emails as notifications
 
 User = get_user_model()
 
@@ -474,6 +475,13 @@ def teacher_directory_view(request):
                 'is_form_teacher': is_form_teacher,
                 'subject_count': subjects.count(),
             }
+            # Email the new staff member their sign-in details. The email is
+            # optional at onboarding, so this is a no-op without an address.
+            notifications.send_staff_credentials(
+                new_user,
+                password,
+                login_url=request.build_absolute_uri(reverse('portal:landing')),
+            )
             if assigned_arm:
                 messages.success(
                     request, f"{new_user.get_full_name()} was added and assigned to {assigned_arm}."

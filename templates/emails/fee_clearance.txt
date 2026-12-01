@@ -1,0 +1,11 @@
+Dear Parent / Guardian,
+
+The school-fee record for {{ student.user.get_full_name }} ({{ student.admission_number }}) has been updated to: {% if cleared %}PAID / CLEARED{% else %}OUTSTANDING{% endif %}.
+
+{% if cleared %}Your child's report card is now accessible in the portal.{% else %}Report cards remain locked until all fees are cleared.{% endif %}
+
+Sign in at: {{ site_url }}
+
+If you believe this is incorrect, please contact the school office.
+
+— CALI Schools

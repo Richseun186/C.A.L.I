@@ -26,3 +26,17 @@ services:
         value: eu-central-1
       - key: AWS_STORAGE_BUCKET_NAME
         value: assets
+      # Transactional email. Set the credentials in the Render dashboard;
+      # sending is skipped automatically when no host is configured.
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: SITE_BASE_URL
+        value: https://portal.calischools.ng

@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from apps.academics.models import StudentProfile, TermSession
 from apps.finance.models import StudentFeeStatus
 from apps.accounts.permissions import ADMIN_ROLES
+from apps.notifications import emails as notifications
 
 
 @login_required
@@ -38,6 +39,9 @@ def toggle_fee_clearance(request, student_id):
     )
     fee_record.has_cleared_fees = not fee_record.has_cleared_fees
     fee_record.save()
+
+    # Email the pupil's guardians so they know the fee status changed.
+    notifications.send_fee_clearance_update(student, fee_record.has_cleared_fees)
 
     state = "paid" if fee_record.has_cleared_fees else "unpaid"
     messages.success(request, f"{student.user.get_full_name()} marked as fees {state}.")

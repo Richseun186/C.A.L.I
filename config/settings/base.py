@@ -134,6 +134,19 @@ AXES_LOCKOUT_TEMPLATE = 'portal/lockout.html'
 TERMII_API_KEY = env('TERMII_API_KEY', default='')
 TERMII_SENDER_ID = env('TERMII_SENDER_ID', default='CALISCHOOLS')
 
+# Transactional email (staff credentials, fee status, published results).
+# Development defaults to the console backend; production overrides this to SMTP.
+EMAIL_BACKEND = env('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = env('EMAIL_HOST', default='')
+EMAIL_PORT = env.int('EMAIL_PORT', default=587)
+EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
+EMAIL_USE_SSL = env.bool('EMAIL_USE_SSL', default=False)
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='CALI Schools Portal <no-reply@calischools.ng>')
+# Absolute base URL used to build sign-in links inside notification emails.
+SITE_BASE_URL = env('SITE_BASE_URL', default='https://portal.calischools.ng')
+
 # Object storage (S3-compatible) for uploaded logos, signatures and branding.
 AWS_ACCESS_KEY_ID = env('AWS_ACCESS_KEY_ID', default=None)
 AWS_SECRET_ACCESS_KEY = env('AWS_SECRET_ACCESS_KEY', default=None)

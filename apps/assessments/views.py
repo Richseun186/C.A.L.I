@@ -135,6 +135,9 @@ def transition_sheet_status(request, sheet_id, new_status):
         messages.error(request, f"You are not authorized to set this sheet to {new_status}.")
         return redirect('assessments:sheet-detail', sheet_id=sheet.id)
 
+    if new_status == ResultStatus.SUBMITTED and not _can_manage_sheet(request.user, sheet):
+        return HttpResponseForbidden("You are not authorized to submit this gradebook.")
+
     sheet.status = new_status
     sheet.save()
 

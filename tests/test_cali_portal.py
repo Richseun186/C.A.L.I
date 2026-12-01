@@ -179,6 +179,19 @@ class CaliPortalTestCase(TestCase):
         self.sheet.refresh_from_db()
         self.assertEqual(self.sheet.status, ResultStatus.SUBMITTED)
 
+    def test_unassigned_subject_teacher_cannot_submit_sheet(self):
+        """A subject teacher may submit only their assigned score sheet."""
+        outsider = User.objects.create_user(username='outsider.submit', role='SUBJECT_TEACHER')
+        self.client.force_login(outsider)
+        url = reverse(
+            'assessments:transition-sheet',
+            kwargs={'sheet_id': self.sheet.id, 'new_status': ResultStatus.SUBMITTED},
+        )
+
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.sheet.refresh_from_db()
+        self.assertEqual(self.sheet.status, ResultStatus.DRAFT)
+
     def test_bulk_activate_core_requires_post_and_allows_role_admins(self):
         """Bulk activation rejects GET and accepts a role-based admin."""
         principal = User.objects.create_user(username='head.teacher', role='PRINCIPAL')

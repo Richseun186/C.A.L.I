@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}End-of-Session Promotion | CALI Schools{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="{% url 'portal:dashboard' %}" class="flex items-center space-x-3 hover:opacity-90 transition-opacity">
+        <img src="/static/img/cali_logo.png" alt="CALI Logo" class="w-10 h-10 object-contain">
+        <div>
+          <h1 class="text-base font-extrabold leading-none">CALI SCHOOLS</h1>
+          <p class="text-[11px] font-medium text-sky-400">End-of-Session Promotion</p>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-3">
+        <a href="{% url 'portal:dashboard' %}"
+           class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all flex items-center space-x-1.5">
+          <span>&larr;</span>
+          <span>Executive Console</span>
+        </a>
+        <a href="{% url 'portal:students' %}"
+           class="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all">
+          Students
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <div class="pb-6 border-b border-slate-200">
+      <div class="flex items-center space-x-2">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-violet-100 text-violet-800 border border-violet-300">
+          Session Rollover
+        </span>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Automatic Student Promotion</h2>
+      </div>
+      <p class="text-xs text-slate-500 mt-1">
+        Promotion runs at the end of an academic session (after the Third Term). Pupils move up one class;
+        the final class graduates. Decisions are performance based — a pupil is promoted once their session
+        average reaches <strong class="text-slate-700">{{ pass_mark }}%</strong>. You may override any pupil below
+        the pass mark and promote them anyway.
+      </p>
+    </div>
+
+    {% if messages %}
+      <div class="mt-6 space-y-2">
+        {% for message in messages %}
+          <div class="rounded-2xl border px-4 py-3 text-xs font-bold
+            {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800
+            {% else %}bg-emerald-50 border-emerald-200 text-emerald-800{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Session Selector -->
+    <form method="GET" action="{% url 'portal:promotion' %}" class="mt-6 flex flex-wrap items-end gap-3">
+      <div>
+        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Academic Session</label>
+        <select name="session" onchange="this.form.submit()"
+                class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 min-w-[220px]">
+          {% for session in sessions %}
+            <option value="{{ session.id }}" {% if selected_session and session.id == selected_session.id %}selected{% endif %}>
+              {{ session.name }}
+            </option>
+          {% empty %}
+            <option value="">No academic sessions configured</option>
+          {% endfor %}
+        </select>
+      </div>
+      <noscript>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Load</button>
+      </noscript>
+      {% if selected_session %}
+        <span class="text-xs text-slate-500 font-semibold pb-3">
+          {{ rows|length }} assessed pupil{{ rows|length|pluralize }} in {{ selected_session.name }}
+        </span>
+      {% endif %}
+    </form>
+
+    {% if rows %}
+      <form method="POST" action="{% url 'portal:promotion' %}" class="mt-6"
+            onsubmit="return confirm('Apply promotion for {{ selected_session.name }}? Pupils will be moved to their next class. This cannot be undone automatically.');">
+        {% csrf_token %}
+        <input type="hidden" name="session" value="{{ selected_session.id }}">
+
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">
+                  <th class="py-3.5 px-6">Pupil / Student</th>
+                  <th class="py-3.5 px-6">Admission No</th>
+                  <th class="py-3.5 px-6">Current Class</th>
+                  <th class="py-3.5 px-6 text-center">Session Avg</th>
+                  <th class="py-3.5 px-6">Proposed Decision</th>
+                  <th class="py-3.5 px-6 text-center">Promote Anyway</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                {% for row in rows %}
+                  <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3.5 px-6">
+                      <div class="font-extrabold text-slate-900">{{ row.student.user.get_full_name }}</div>
+                      <div class="text-[11px] text-slate-400">Next: {{ row.target_class }}</div>
+                    </td>
+                    <td class="py-3.5 px-6">
+                      <span class="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-xs">
+                        {{ row.student.admission_number }}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-6 font-semibold text-slate-800">
+                      {{ row.current_class }} ({{ row.current_arm }})
+                    </td>
+                    <td class="py-3.5 px-6 text-center font-mono font-bold text-slate-800">
+                      {% if row.average is not None %}{{ row.average }}%{% else %}<span class="text-slate-400">—</span>{% endif %}
+                    </td>
+                    <td class="py-3.5 px-6">
+                      {% if row.proposed_status == 'PROMOTED' %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">Promoted</span>
+                      {% elif row.proposed_status == 'PROMOTED_ON_TRIAL' %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-amber-900">Promoted on Trial</span>
+                      {% elif row.proposed_status == 'GRADUATED' %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-200 text-slate-700">Graduated</span>
+                      {% elif row.proposed_status == 'REPEAT' %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-800">Repeat</span>
+                      {% else %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td class="py-3.5 px-6 text-center">
+                      {% if row.proposed_status == 'REPEAT' %}
+                        <input type="checkbox" name="force_promote" value="{{ row.student.id }}"
+                               class="w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer">
+                      {% else %}
+                        <span class="text-slate-300">&mdash;</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4 p-5 rounded-3xl bg-violet-50 border border-violet-200">
+          <p class="text-xs text-violet-900 font-semibold max-w-xl">
+            Confirming will move every promoted pupil into their next class arm and record the decision on their
+            session result. Pupils marked <strong>Repeat</strong> stay in their current class unless you tick
+            &ldquo;Promote Anyway&rdquo;.
+          </p>
+          <button type="submit"
+                  class="px-6 py-3 rounded-2xl bg-violet-700 hover:bg-violet-800 text-white font-black text-sm shadow-lg shadow-violet-700/20 transition-all flex items-center space-x-2">
+            <span>🚀</span>
+            <span>Run Promotion for {{ selected_session.name }}</span>
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="mt-10 bg-white rounded-3xl p-12 text-center max-w-lg mx-auto border border-slate-200">
+        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+          🎓
+        </div>
+        <h3 class="text-base font-bold text-slate-900">Nothing to Promote</h3>
+        <p class="text-xs text-slate-500 mt-1">
+          {% if selected_session %}
+            No pupils have recorded results for {{ selected_session.name }} yet. Promotion becomes available
+            once term results are entered and the session is ready to close.
+          {% else %}
+            There are no academic sessions configured yet.
+          {% endif %}
+        </p>
+      </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

@@ -3,6 +3,11 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+# School-branded labels for the built-in management console.
+admin.site.site_header = 'CALI Schools Administration'
+admin.site.site_title = 'CALI Schools Admin'
+admin.site.index_title = 'School Data Management'
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('apps.portal.urls', namespace='portal')),

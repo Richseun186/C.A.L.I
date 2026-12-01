@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Enroll Student | CALI Schools{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="{% url 'portal:dashboard' %}" class="flex items-center space-x-3 hover:opacity-90 transition-opacity">
+        <img src="/static/img/cali_logo.png" alt="CALI Logo" class="w-10 h-10 object-contain">
+        <div>
+          <h1 class="text-base font-extrabold leading-none">CALI SCHOOLS</h1>
+          <p class="text-[11px] font-medium text-sky-400">Student Enrollment</p>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-3">
+        <a href="{% url 'portal:students' %}"
+           class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all flex items-center space-x-1.5">
+          <span>&larr;</span>
+          <span>Student Directory</span>
+        </a>
+        <a href="{% url 'portal:teachers' %}"
+           class="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all">
+          Teachers
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <div class="pb-6 border-b border-slate-200">
+      <div class="flex items-center space-x-2">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-sky-100 text-sky-800 border border-sky-300">
+          Enrollment
+        </span>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Enroll a New Student</h2>
+      </div>
+      <p class="text-xs text-slate-500 mt-1">
+        Enter the pupil's details and the system will generate the admission number and access PIN automatically.
+      </p>
+    </div>
+
+    <!-- Generated Credentials Panel -->
+    {% if new_credentials %}
+      <div class="mt-6 rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-6 shadow-sm">
+        <div class="flex items-start space-x-3">
+          <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">✓</div>
+          <div class="flex-1">
+            <h3 class="text-base font-black text-emerald-900">Student Enrolled — Share These Credentials</h3>
+            <p class="text-xs text-emerald-800 mt-0.5">
+              {{ new_credentials.name }} &bull; {{ new_credentials.role|safe }}
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <div class="bg-white rounded-2xl border border-emerald-200 px-4 py-3">
+                <span class="text-[10px] font-black uppercase text-slate-400 block">{{ new_credentials.identifier_label }}</span>
+                <span class="text-lg font-black font-mono text-slate-900 select-all">{{ new_credentials.identifier }}</span>
+              </div>
+              <div class="bg-white rounded-2xl border border-emerald-200 px-4 py-3">
+                <span class="text-[10px] font-black uppercase text-slate-400 block">Access PIN</span>
+                <span class="text-lg font-black font-mono text-slate-900 select-all">{{ new_credentials.password }}</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-emerald-700 mt-3">
+              This PIN is shown only once. Please copy it now and hand it to the parent/guardian.
+            </p>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Enrollment Form -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 mt-6">
+      <form method="POST" action="{% url 'portal:enroll-student' %}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% csrf_token %}
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">First Name</label>
+          <input type="text" name="first_name" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Last Name</label>
+          <input type="text" name="last_name" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Class Arm</label>
+          <select name="current_arm" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            <option value="">Select class arm...</option>
+            {% for arm in arms %}
+              <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }}) &mdash; {{ arm.school_class.level_group.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Gender</label>
+          <select name="gender" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Date of Birth <span class="text-slate-300">(optional)</span></label>
+          <input type="date" name="date_of_birth"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Department <span class="text-slate-300">(Senior Secondary only)</span></label>
+          <select name="department"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            {% for value, label in department_choices %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit"
+                  class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-sm transition-all shadow-sm">
+            Generate Admission No. &amp; Enroll
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -2,14 +2,21 @@
 {% block title %}{{ sheet.subject.name }} Gradebook | {{ sheet.class_arm }}{% endblock %}
 
 {% block content %}
-<div x-data="{ isOnline: navigator.onLine }"
-     x-init="window.addEventListener('online', () => isOnline = true); window.addEventListener('offline', () => isOnline = false)"
+<div x-data="{ isOnline: navigator.onLine, scoreError: '' }"
+     x-init="window.addEventListener('online', () => isOnline = true); window.addEventListener('offline', () => isOnline = false); window.addEventListener('score-error', (e) => { scoreError = e.detail.message; clearTimeout($el._t); $el._t = setTimeout(() => scoreError = '', 5000); })"
      class="min-h-screen bg-slate-50 flex flex-col">
 
   <!-- Network Warning Banner -->
   <div x-show="!isOnline" x-cloak
        class="bg-amber-500 text-slate-950 px-4 py-2 text-center text-xs font-bold sticky top-0 z-50 flex items-center justify-center space-x-2">
     <span>⚠️ Network connection lost! Any unsaved score edits will be retried when internet reconnects.</span>
+  </div>
+
+  <!-- Invalid score alert -->
+  <div x-show="scoreError" x-cloak x-transition
+       class="fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-md px-5 py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold shadow-xl flex items-center space-x-2">
+    <span>⚠️</span>
+    <span x-text="scoreError"></span>
   </div>
 
   <!-- Top Action Navigation -->

@@ -2,7 +2,7 @@ from django.contrib import admin
 from .models import (
     LevelGroup, AcademicSession, TermSession,
     SchoolClass, ClassArm, Subject, StudentProfile, ParentStudentLink,
-    MasterSubjectBank
+    MasterSubjectBank, SchoolSettings
 )
 
 @admin.register(MasterSubjectBank)
@@ -61,3 +61,19 @@ class StudentProfileAdmin(admin.ModelAdmin):
     def get_name(self, obj):
         return obj.user.get_full_name()
     get_name.short_description = 'Pupil Name'
+
+@admin.register(SchoolSettings)
+class SchoolSettingsAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ('School Identity', {'fields': ('name', 'motto', 'address')}),
+        ('Branding & Signatures', {
+            'fields': ('logo', 'principal_signature', 'class_teacher_signature')
+        }),
+    )
+
+    def has_add_permission(self, request):
+        # Only one settings row exists.
+        return not SchoolSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

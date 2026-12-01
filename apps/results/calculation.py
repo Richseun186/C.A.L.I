@@ -5,6 +5,17 @@ from apps.assessments.models import StudentScore
 from apps.results.models import TermResultSummary
 from apps.academics.models import LevelGroupCategory
 
+# Sections that report on class standing (positions / rankings):
+# Primary and Junior Secondary. Early Years and Senior Secondary report on
+# grades only (Early Years uses developmental ratings; SS uses the WAEC scale).
+POSITION_BASED_CATEGORIES = {LevelGroupCategory.PRIMARY, LevelGroupCategory.JSS}
+
+
+def is_position_based(level_category) -> bool:
+    """True when the level group's report card should show positions/rankings."""
+    return level_category in POSITION_BASED_CATEGORIES
+
+
 def get_grade_and_remark(score: Decimal, level_category: str) -> tuple[str, str]:
     """
     Computes Grade and Official Remark according to Nigerian national standards.
@@ -37,6 +48,56 @@ def get_grade_and_remark(score: Decimal, level_category: str) -> tuple[str, str]
         if s >= 45: return ('D7', 'Pass')
         if s >= 40: return ('E8', 'Pass')
         return ('F9', 'Fail')
+
+def generate_auto_remarks(average, level_category):
+    """
+    Generates automated class-teacher and head-teacher comments from a student's
+    term average. Returns a (class_teacher_remark, head_teacher_remark) tuple.
+    Used on report cards when no manual remark has been recorded.
+    """
+    avg = float(average or 0)
+
+    if level_category == LevelGroupCategory.EARLY_YEARS:
+        if avg >= 85:
+            return (
+                "An excellent and enthusiastic learner who participates joyfully in all activities.",
+                "Outstanding developmental progress across all early learning areas.",
+            )
+        if avg >= 70:
+            return (
+                "A cheerful pupil showing good progress in rhymes, numbers and social play.",
+                "Satisfactory progress across foundational literacy and numeracy milestones.",
+            )
+        if avg >= 50:
+            return (
+                "A willing learner who is gradually developing core skills. Keep encouraging.",
+                "Fair progress noted; continued practice at home will consolidate learning.",
+            )
+        return (
+            "Needs extra support and encouragement to participate in daily learning activities.",
+            "More attention and guided practice are required at this stage.",
+        )
+
+    # Primary, Junior and Senior Secondary.
+    if avg >= 75:
+        return (
+            "An outstanding and highly disciplined pupil. A truly excellent result — keep it up!",
+            "Excellent performance. Promoted with distinction.",
+        )
+    if avg >= 60:
+        return (
+            "A very good result. Shows great promise; a little more effort will yield excellence.",
+            "Very good performance. Promoted.",
+        )
+    if avg >= 45:
+        return (
+            "A fair performance. More consistency and better study habits are encouraged.",
+            "Fair result. Promoted; should improve next term.",
+        )
+    return (
+        "A weak result. Needs closer attention and additional support at school and at home.",
+        "Performance is below expectation. Improvement is required.",
+    )
 
 @transaction.atomic
 def calculate_subject_positions(score_sheet):

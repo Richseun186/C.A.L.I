@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}School Settings | CALI Schools{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="{% url 'portal:dashboard' %}" class="flex items-center space-x-3 hover:opacity-90 transition-opacity">
+        <img src="/static/img/cali_logo.png" alt="CALI Logo" class="w-10 h-10 object-contain">
+        <div>
+          <h1 class="text-base font-extrabold leading-none">CALI SCHOOLS</h1>
+          <p class="text-[11px] font-medium text-sky-400">School Settings</p>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-3">
+        <a href="{% url 'portal:dashboard' %}"
+           class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all flex items-center space-x-1.5">
+          <span>&larr;</span>
+          <span>Executive Console</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <div class="pb-6 border-b border-slate-200">
+      <div class="flex items-center space-x-2">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-indigo-100 text-indigo-800 border border-indigo-300">
+          Branding
+        </span>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">School Settings</h2>
+      </div>
+      <p class="text-xs text-slate-500 mt-1">
+        Set the school motto, address, logo and signatures. The logo, address and signatures are printed on every report card.
+      </p>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" class="mt-6 space-y-6">
+      {% csrf_token %}
+
+      <!-- Identity -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <h3 class="text-sm font-black text-slate-900">School Identity</h3>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">School Name</label>
+          <input type="text" name="name" value="{{ school.name }}" maxlength="200"
+                 placeholder="e.g. CALI International Schools"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <p class="text-[10px] text-slate-400 mt-1">Printed as the headline on every report card.</p>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">School Motto</label>
+          <input type="text" name="motto" value="{{ school.motto }}" maxlength="200"
+                 placeholder="e.g. Knowledge, Integrity, Excellence"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Address / Contact Line</label>
+          <textarea name="address" rows="2" placeholder="e.g. 12 Unity Road, Lagos, Nigeria • info@calischools.ng"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ school.address }}</textarea>
+          <p class="text-[10px] text-slate-400 mt-1">Printed under the school name on report cards.</p>
+        </div>
+      </div>
+
+      <!-- Images -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+        <h3 class="text-sm font-black text-slate-900 mb-4">Branding &amp; Signatures</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <!-- Logo -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">School Logo</label>
+            <div class="w-full h-28 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden">
+              {% if school.logo %}
+                <img src="{{ school.logo.url }}" alt="School logo" class="max-h-24 max-w-full object-contain">
+              {% else %}
+                <span class="text-[11px] text-slate-400">No logo uploaded</span>
+              {% endif %}
+            </div>
+            <input type="file" name="logo" accept="image/*" class="mt-2 w-full text-xs">
+            {% if school.logo %}
+              <label class="mt-1 flex items-center space-x-1.5 text-[11px] text-rose-600 font-semibold">
+                <input type="checkbox" name="clear_logo" class="rounded"> <span>Remove logo</span>
+              </label>
+            {% endif %}
+          </div>
+
+          <!-- Principal Signature -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Principal Signature</label>
+            <div class="w-full h-28 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden">
+              {% if school.principal_signature %}
+                <img src="{{ school.principal_signature.url }}" alt="Principal signature" class="max-h-24 max-w-full object-contain">
+              {% else %}
+                <span class="text-[11px] text-slate-400">No signature uploaded</span>
+              {% endif %}
+            </div>
+            <input type="file" name="principal_signature" accept="image/*" class="mt-2 w-full text-xs">
+            {% if school.principal_signature %}
+              <label class="mt-1 flex items-center space-x-1.5 text-[11px] text-rose-600 font-semibold">
+                <input type="checkbox" name="clear_principal_signature" class="rounded"> <span>Remove signature</span>
+              </label>
+            {% endif %}
+          </div>
+
+          <!-- Class Teacher Signature -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Form / Class Teacher Signature</label>
+            <div class="w-full h-28 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden">
+              {% if school.class_teacher_signature %}
+                <img src="{{ school.class_teacher_signature.url }}" alt="Class teacher signature" class="max-h-24 max-w-full object-contain">
+              {% else %}
+                <span class="text-[11px] text-slate-400">No signature uploaded</span>
+              {% endif %}
+            </div>
+            <input type="file" name="class_teacher_signature" accept="image/*" class="mt-2 w-full text-xs">
+            {% if school.class_teacher_signature %}
+              <label class="mt-1 flex items-center space-x-1.5 text-[11px] text-rose-600 font-semibold">
+                <input type="checkbox" name="clear_class_teacher_signature" class="rounded"> <span>Remove signature</span>
+              </label>
+            {% endif %}
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-400 mt-4">PNG images with a transparent background work best for signatures.</p>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit"
+                class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-black shadow-lg shadow-indigo-600/20 transition-all">
+          Save School Settings
+        </button>
+      </div>
+    </form>
+  </main>
+</div>
+{% endblock %}

@@ -153,6 +153,90 @@
       </form>
     </div>
 
+    <!-- Manage School Subjects -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm mb-8 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-black text-slate-900">Manage School Subjects{% if level_group %} — {{ level_group.name }}{% endif %}</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Add a custom subject or remove subjects no longer offered.</p>
+        </div>
+        <span class="text-[11px] font-bold text-slate-400">{{ school_subjects|length }} subject{{ school_subjects|length|pluralize }}</span>
+      </div>
+
+      <!-- Add Subject Form -->
+      <form method="POST" action="{% url 'academics:create-subject' %}"
+            class="px-5 py-4 bg-slate-50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        {% csrf_token %}
+        <input type="hidden" name="level" value="{{ active_level }}">
+        <div class="sm:col-span-4">
+          <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Subject Name</label>
+          <input type="text" name="name" required placeholder="e.g. Further Mathematics"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-sky-500 focus:outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Code <span class="text-slate-300">(optional)</span></label>
+          <input type="text" name="code" placeholder="auto"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-semibold focus:ring-2 focus:ring-sky-500 focus:outline-none">
+        </div>
+        {% if active_level == 'SS' %}
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Department</label>
+          <select name="department" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+            <option value="NONE">General</option>
+            <option value="SCIENCE">Science</option>
+            <option value="ARTS">Arts</option>
+            <option value="COMMERCIAL">Commercial</option>
+          </select>
+        </div>
+        {% endif %}
+        <div class="sm:col-span-2 flex items-center space-x-2 pb-2">
+          <input type="checkbox" name="is_elective" id="is_elective" class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+          <label for="is_elective" class="text-xs font-semibold text-slate-600">Elective</label>
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit"
+                  class="w-full px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black transition-all">
+            + Add Subject
+          </button>
+        </div>
+      </form>
+
+      <!-- Existing School Subjects -->
+      <div class="divide-y divide-slate-100">
+        {% for s in school_subjects %}
+          <div class="px-5 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="font-mono text-[11px] font-bold text-slate-400">{{ s.code }}</span>
+              <span class="text-sm font-bold text-slate-800 truncate">{{ s.name }}</span>
+              {% if s.master_subject %}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-50 text-sky-700 border border-sky-200">National</span>
+              {% else %}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">Custom</span>
+              {% endif %}
+              {% if s.is_elective %}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">Elective</span>
+              {% endif %}
+              {% if not s.is_active %}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-500 border border-slate-200">Unoffered</span>
+              {% endif %}
+            </div>
+            <form method="POST" action="{% url 'academics:delete-subject' s.id %}"
+                  onsubmit="return confirm('Remove {{ s.name|escapejs }} from the curriculum?');">
+              {% csrf_token %}
+              <button type="submit"
+                      class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold hover:bg-rose-100 transition-all">
+                Remove
+              </button>
+            </form>
+          </div>
+        {% empty %}
+          <div class="px-5 py-8 text-center text-xs text-slate-400">
+            No subjects yet for this section. Add one using the form above.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
     <!-- Subject Cards Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {% for item in subject_items %}

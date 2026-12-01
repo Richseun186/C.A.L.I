@@ -1,6 +1,7 @@
+import json
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import get_object_or_404, render, redirect
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import HttpResponseForbidden
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
@@ -41,6 +42,9 @@ def update_score_cell(request, score_id):
         return HttpResponseForbidden("Score sheet is locked and approved. Alterations are forbidden.")
 
     field = request.POST.get('field')  # 'ca1', 'ca2', or 'exam'
+    if field not in ('ca1', 'ca2', 'exam'):
+        return HttpResponseForbidden("Unknown score field.")
+
     raw_val = request.POST.get('value', '0').strip()
 
     level = sheet.class_arm.school_class.level_group
@@ -49,33 +53,49 @@ def update_score_cell(request, score_id):
         'ca2': level.ca2_max,
         'exam': level.exam_max
     }
+    field_labels = {'ca1': 'First CA', 'ca2': 'Second CA', 'exam': 'Exam'}
+    max_allowed = max_limits[field]
 
+    # Any out-of-range or unparseable entry is rejected outright: the score is
+    # forced to zero and the teacher is signalled to re-enter a correct score.
+    error_message = None
     try:
         val = Decimal(raw_val) if raw_val else Decimal('0.00')
-        max_allowed = max_limits.get(field, 100)
-        if val < 0 or val > max_allowed:
-            return HttpResponse(
-                f'<span class="text-xs text-rose-600 font-bold">Max {max_allowed}!</span>',
-                status=422
-            )
     except (InvalidOperation, ValueError):
-        return HttpResponse('<span class="text-xs text-rose-600 font-bold">Invalid</span>', status=422)
+        val = Decimal('0.00')
+        error_message = (
+            f"Wrong entry! Enter a valid {field_labels[field]} score (0 - {max_allowed}). "
+            "Score reset to 0 — please input a correct score."
+        )
+    else:
+        if val < 0 or val > max_allowed:
+            val = Decimal('0.00')
+            error_message = (
+                f"Wrong entry! {field_labels[field]} cannot exceed {max_allowed}. "
+                "Score reset to 0 — please input a correct score."
+            )
 
     # Update the score field
     setattr(score_entry, field, val)
     score_entry.total = (score_entry.ca1 or 0) + (score_entry.ca2 or 0) + (score_entry.exam or 0)
-    
+
     # Calculate grade and remark according to LevelGroup category
     grade, remark = get_grade_and_remark(score_entry.total, level.category)
     score_entry.grade = grade
     score_entry.remark = remark
     score_entry.save()
 
-    return render(request, 'gradebook/partials/score_row.html', {
+    response = render(request, 'gradebook/partials/score_row.html', {
         'score': score_entry,
         'sheet': sheet,
-        'saved_field': field
+        'saved_field': None if error_message else field,
+        'error_field': field if error_message else None,
+        'error_message': error_message,
     })
+    if error_message:
+        # Pop a toast on the gradebook page signalling the wrong entry.
+        response['HX-Trigger'] = json.dumps({'score-error': {'message': error_message}})
+    return response
 
 @login_required
 def transition_sheet_status(request, sheet_id, new_status):

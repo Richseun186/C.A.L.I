@@ -26,6 +26,11 @@
             <span>🎓</span>
             <span>Students</span>
           </a>
+          <a href="{% url 'portal:teachers' %}"
+             class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
+            <span>🧑‍🏫</span>
+            <span>Teachers</span>
+          </a>
           <a href="{% url 'portal:classes' %}"
              class="hidden md:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
             <span>🏫</span>
@@ -35,9 +40,19 @@
              class="hidden lg:inline-flex px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition-all shadow-sm">
             Nigerian Subject Bank
           </a>
+          <a href="{% url 'portal:settings' %}"
+             class="hidden lg:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
+            <span>⚙️</span>
+            <span>Settings</span>
+          </a>
+          <a href="{% url 'portal:promotion' %}"
+             class="hidden lg:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all items-center space-x-1 border border-slate-700">
+            <span>🎓</span>
+            <span>Promotion</span>
+          </a>
           <a href="/admin/" target="_blank"
-             class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition-all">
-            Django Admin
+             class="hidden xl:inline-flex px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition-all">
+            System Console
           </a>
         {% endif %}
 
@@ -54,7 +69,33 @@
 
   <!-- Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
-    
+
+    {% if my_arms and current_term %}
+      <!-- Form Teacher Broadsheets -->
+      <div class="mb-8 rounded-3xl border border-sky-200 bg-sky-50 p-5">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h3 class="text-sm font-black text-sky-900 flex items-center space-x-2">
+              <span>📊</span>
+              <span>My Class Broadsheet{% if my_arms|length > 1 %}s{% endif %}</span>
+            </h3>
+            <p class="text-[11px] text-sky-700 mt-0.5">
+              Master sheet for {{ current_term }} — all subjects, totals, averages, positions and grades on one page.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {% for arm in my_arms %}
+              <a href="{% url 'results:broadsheet' current_term.id arm.id %}"
+                 class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all flex items-center space-x-1.5">
+                <span>{{ arm }}</span>
+                <span>&rarr;</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
     {% if is_admin_user %}
       <!-- School Admin Executive Command Center -->
       <div class="mb-10">
@@ -80,7 +121,7 @@
         </div>
 
         <!-- Admin Quick Actions Bar -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
           <!-- Action 1: Nigerian Subject Bank -->
           <a href="{% url 'academics:subject-bank' %}" 
              class="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
@@ -94,16 +135,68 @@
             </div>
           </a>
 
-          <!-- Action 2: Django System Admin -->
+          <!-- Action 2: Add Teacher (Auto ID & Password) -->
+          <a href="{% url 'portal:teachers' %}"
+             class="p-5 rounded-2xl bg-gradient-to-br from-sky-600 to-indigo-700 text-white shadow-lg shadow-sky-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🧑‍🏫</span>
+              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Auto ID</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-sm font-black">Add Teacher</h3>
+              <p class="text-[11px] text-sky-100 mt-0.5">Generate staff ID &amp; password automatically</p>
+            </div>
+          </a>
+
+          <!-- Action 3: Enroll Student (Auto Admission No & PIN) -->
+          <a href="{% url 'portal:enroll-student' %}"
+             class="p-5 rounded-2xl bg-gradient-to-br from-amber-600 to-orange-700 text-white shadow-lg shadow-amber-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">📝</span>
+              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Auto No.</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-sm font-black">Enroll Student</h3>
+              <p class="text-[11px] text-amber-100 mt-0.5">Generate admission number &amp; PIN automatically</p>
+            </div>
+          </a>
+
+          <!-- Action 4: System Console -->
           <a href="/admin/" target="_blank"
              class="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-lg shadow-slate-900/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
             <div class="flex items-center justify-between">
               <span class="text-2xl">⚙️</span>
-              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Superuser</span>
+              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Restricted</span>
             </div>
             <div class="mt-4">
-              <h3 class="text-sm font-black">Django Admin Console</h3>
-              <p class="text-[11px] text-slate-300 mt-0.5">Manage students, parents, and fee records</p>
+              <h3 class="text-sm font-black">System Console</h3>
+              <p class="text-[11px] text-slate-300 mt-0.5">Manage sessions, fees, and advanced records</p>
+            </div>
+          </a>
+
+          <!-- Action 5: School Settings (Branding & Signatures) -->
+          <a href="{% url 'portal:settings' %}"
+             class="p-5 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white shadow-lg shadow-indigo-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🏫</span>
+              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Branding</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-sm font-black">School Settings</h3>
+              <p class="text-[11px] text-indigo-100 mt-0.5">Motto, logo, address &amp; report-card signatures</p>
+            </div>
+          </a>
+
+          <!-- Action 6: End-of-Session Promotion -->
+          <a href="{% url 'portal:promotion' %}"
+             class="p-5 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-700 text-white shadow-lg shadow-violet-700/20 hover:scale-[1.02] transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🎓</span>
+              <span class="px-2 py-0.5 bg-white/20 text-white text-[10px] font-extrabold rounded-full">Rollover</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-sm font-black">Promote Students</h3>
+              <p class="text-[11px] text-violet-100 mt-0.5">Auto-promote a class at session end, with manual override</p>
             </div>
           </a>
 

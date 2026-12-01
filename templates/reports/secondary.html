@@ -1,8 +1,9 @@
 {% extends 'base.html' %}
 {% block title %}Secondary Academic Report Card | {{ student.user.get_full_name }}{% endblock %}
+{% block extra_head %}{% include 'reports/_print_styles.html' %}{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-900/5 p-4 sm:p-8 flex flex-col items-center">
+<div class="report-page min-h-screen bg-slate-900/5 p-4 sm:p-8 flex flex-col items-center">
 
   <!-- Interactive Result Animation Card (Screen only) -->
   <div class="no-print w-full max-w-4xl mb-6">
@@ -54,7 +55,7 @@
           </div>
         </div>
 
-        {% if summary.class_position %}
+        {% if show_positions and summary.class_position %}
           <div class="{% if summary.class_position <= 3 %}gold-foil{% else %}bg-white/10 border border-white/15 text-white{% endif %} px-5 py-3 rounded-2xl shadow-lg">
             <p class="text-[10px] uppercase font-black tracking-wider">Class Rank</p>
             <div class="text-3xl font-black font-mono mt-0.5">
@@ -67,7 +68,7 @@
   </div>
 
   <!-- Printable Official A4 Report Sheet with Anti-Counterfeiting Guilloche Border -->
-  <div class="w-full max-w-4xl bg-white rounded-3xl p-6 sm:p-10 shadow-2xl text-slate-900 relative guilloche-border">
+  <div class="report-sheet w-full max-w-4xl bg-white rounded-3xl p-6 sm:p-10 shadow-2xl text-slate-900 relative guilloche-border">
     
     <!-- Decorative Corner Rosettes -->
     <div class="corner-rosette corner-tl"></div>
@@ -102,15 +103,22 @@
       </div>
 
       <div class="flex items-center justify-center space-x-4 mb-3">
-        <img src="/static/img/cali_logo.png" alt="CALI Schools Crest" class="w-18 h-18 object-contain">
+        {% if school.logo %}
+          <img src="{{ school.logo.url }}" alt="School Crest" class="w-18 h-18 object-contain">
+        {% else %}
+          <img src="/static/img/cali_logo.png" alt="CALI Schools Crest" class="w-18 h-18 object-contain">
+        {% endif %}
         <div class="text-left">
           <h1 class="text-2xl font-black tracking-tight text-slate-900 uppercase leading-none font-serif-honor">
-            CALI COLLEGE & SECONDARY SCHOOL
+            {{ school.name|default:"CALI COLLEGE & SECONDARY SCHOOL" }}
           </h1>
           <p class="text-xs font-extrabold text-slate-700 tracking-wider mt-1.5">
             BASIC & SENIOR SECONDARY EDUCATION &bull; WAEC / NECO ACCREDITED CENTRE
           </p>
-          <p class="text-[11px] text-slate-500 font-medium">Victoria Island Annex, Lagos, Nigeria &bull; principal@calischools.ng</p>
+          <p class="text-[11px] text-slate-500 font-medium">{{ school.address|default:"Victoria Island Annex, Lagos, Nigeria • principal@calischools.ng" }}</p>
+          {% if school.motto %}
+            <p class="text-[11px] italic text-slate-600 font-semibold mt-0.5">&ldquo;{{ school.motto }}&rdquo;</p>
+          {% endif %}
         </div>
       </div>
       <div class="inline-block px-5 py-1.5 bg-slate-900 text-white rounded-full text-xs font-black tracking-widest uppercase shadow-sm">
@@ -137,7 +145,7 @@
       <div>
         <p class="text-slate-500 font-semibold uppercase text-[10px]">Overall Term Average</p>
         <p class="font-extrabold text-slate-900 text-sm mt-0.5">
-          {{ summary.average }}% {% if summary.class_position %}(Rank: {{ summary.class_position }}/{{ summary.out_of }}){% endif %}
+          {{ summary.average }}% {% if show_positions and summary.class_position %}(Rank: {{ summary.class_position }}/{{ summary.out_of }}){% endif %}
         </p>
       </div>
     </div>
@@ -153,7 +161,7 @@
             <th class="py-2.5 px-2 text-center">Exam ({{ level_group.exam_max }})</th>
             <th class="py-2.5 px-2 text-center font-mono font-bold">Total (100)</th>
             <th class="py-2.5 px-2 text-center">Grade</th>
-            <th class="py-2.5 px-2 text-center">Pos</th>
+            {% if show_positions %}<th class="py-2.5 px-2 text-center">Pos</th>{% endif %}
             <th class="py-2.5 px-3">Official Remark</th>
           </tr>
         </thead>
@@ -174,9 +182,11 @@
                   {{ score.grade }}
                 </span>
               </td>
-              <td class="py-2.5 px-2 text-center font-mono text-[11px] text-slate-500 font-bold">
-                {{ score.subject_position|default:"-" }}
-              </td>
+              {% if show_positions %}
+                <td class="py-2.5 px-2 text-center font-mono text-[11px] text-slate-500 font-bold">
+                  {{ score.subject_position|default:"-" }}
+                </td>
+              {% endif %}
               <td class="py-2.5 px-3 text-[11px] text-slate-600 font-medium">{{ score.remark }}</td>
             </tr>
           {% endfor %}
@@ -201,25 +211,33 @@
         <div>
           <p class="font-black text-slate-900 uppercase text-[10px] tracking-wider">House Master / Class Teacher's Remark</p>
           <p class="mt-2 text-slate-700 italic leading-relaxed">
-            "{{ summary.class_teacher_remark|default:'A determined student with good analytical aptitude. Encouraged to sustain focus in quantitative subjects.' }}"
+            "{{ class_teacher_remark }}"
           </p>
         </div>
-        <p class="mt-4 text-[10px] text-slate-400 font-semibold border-t border-slate-200 pt-2">Recorded & Certified</p>
+        <div class="mt-4 flex justify-end items-end border-t border-slate-200 pt-2 min-h-[2.5rem]">
+          {% if school.class_teacher_signature %}
+            <img src="{{ school.class_teacher_signature.url }}" alt="Class Teacher Signature" class="h-11 max-w-[160px] object-contain">
+          {% else %}
+            <span class="text-[10px] text-slate-400 font-semibold">Recorded &amp; Certified</span>
+          {% endif %}
+        </div>
       </div>
 
       <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between relative">
         <div>
           <p class="font-black text-slate-900 uppercase text-[10px] tracking-wider">Principal's Decision & Authentication</p>
           <p class="mt-2 text-slate-700 italic leading-relaxed">
-            "{{ summary.head_teacher_remark|default:'Approved academic standing. Ready for the next stage of secondary studies.' }}"
+            "{{ head_teacher_remark }}"
           </p>
         </div>
 
         <div class="mt-4 flex justify-between items-end border-t border-slate-200 pt-2 text-[10px] text-slate-600 font-semibold">
           <span>Resumption: <strong class="text-slate-900">{{ term_session.next_term_resumption|date:"d M, Y"|default:"TBA" }}</strong></span>
           <div class="text-right">
-            <span class="font-serif-honor font-bold text-slate-900 text-xs block">Dr. O. A. Cali</span>
-            <span class="text-[9px] text-slate-400 uppercase tracking-wider">Principal / Seal</span>
+            {% if school.principal_signature %}
+              <img src="{{ school.principal_signature.url }}" alt="Principal Signature" class="h-11 max-w-[160px] object-contain inline-block">
+            {% endif %}
+            <span class="font-serif-honor font-bold text-slate-900 text-xs block">Principal / Seal</span>
           </div>
         </div>
       </div>

@@ -19,7 +19,10 @@
              hx-target="#row-{{ score.id }}"
              hx-swap="outerHTML"
              hx-trigger="change, keyup delay:600ms"
-             class="w-20 px-2 py-1.5 text-center font-mono text-xs font-bold border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all {% if saved_field == 'ca1' %}border-emerald-500 bg-emerald-50 text-emerald-900{% else %}border-slate-300 bg-white text-slate-800{% endif %}">
+             class="w-20 px-2 py-1.5 text-center font-mono text-xs font-bold border rounded-lg focus:ring-2 focus:outline-none transition-all {% if error_field == 'ca1' %}border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400{% elif saved_field == 'ca1' %}border-emerald-500 bg-emerald-50 text-emerald-900 focus:ring-emerald-400{% else %}border-slate-300 bg-white text-slate-800 focus:ring-sky-500{% endif %}">
+      {% if error_field == 'ca1' %}
+        <p class="text-[9px] text-rose-600 font-bold mt-1">Input correct score</p>
+      {% endif %}
     {% endif %}
   </td>
 
@@ -36,7 +39,10 @@
              hx-target="#row-{{ score.id }}"
              hx-swap="outerHTML"
              hx-trigger="change, keyup delay:600ms"
-             class="w-20 px-2 py-1.5 text-center font-mono text-xs font-bold border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all {% if saved_field == 'ca2' %}border-emerald-500 bg-emerald-50 text-emerald-900{% else %}border-slate-300 bg-white text-slate-800{% endif %}">
+             class="w-20 px-2 py-1.5 text-center font-mono text-xs font-bold border rounded-lg focus:ring-2 focus:outline-none transition-all {% if error_field == 'ca2' %}border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400{% elif saved_field == 'ca2' %}border-emerald-500 bg-emerald-50 text-emerald-900 focus:ring-emerald-400{% else %}border-slate-300 bg-white text-slate-800 focus:ring-sky-500{% endif %}">
+      {% if error_field == 'ca2' %}
+        <p class="text-[9px] text-rose-600 font-bold mt-1">Input correct score</p>
+      {% endif %}
     {% endif %}
   </td>
 
@@ -53,7 +59,10 @@
              hx-target="#row-{{ score.id }}"
              hx-swap="outerHTML"
              hx-trigger="change, keyup delay:600ms"
-             class="w-20 px-2 py-1.5 text-center font-mono text-xs font-bold border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all {% if saved_field == 'exam' %}border-emerald-500 bg-emerald-50 text-emerald-900{% else %}border-slate-300 bg-white text-slate-800{% endif %}">
+             class="w-20 px-2 py-1.5 text-center font-mono text-xs font-bold border rounded-lg focus:ring-2 focus:outline-none transition-all {% if error_field == 'exam' %}border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400{% elif saved_field == 'exam' %}border-emerald-500 bg-emerald-50 text-emerald-900 focus:ring-emerald-400{% else %}border-slate-300 bg-white text-slate-800 focus:ring-sky-500{% endif %}">
+      {% if error_field == 'exam' %}
+        <p class="text-[9px] text-rose-600 font-bold mt-1">Input correct score</p>
+      {% endif %}
     {% endif %}
   </td>
 

@@ -1,0 +1,70 @@
+<style>
+  /* ---------------------------------------------------------------
+     Report-card print layout: exactly one A4 page per student.
+     Applies to the browser print dialog and to WeasyPrint PDF export.
+     --------------------------------------------------------------- */
+  @media print {
+    @page { size: A4 portrait; margin: 8mm; }
+
+    html, body {
+      height: auto !important;
+      min-height: 0 !important;
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* Screen-only chrome (action bars, decorative panels). */
+    .no-print, .aurora-mesh { display: none !important; }
+
+    /* Collapse the on-screen page wrapper so the sheet starts at the very top. */
+    .report-page {
+      display: block !important;
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #ffffff !important;
+    }
+
+    /* The printed sheet fills the page and is never split across pages. */
+    .report-sheet {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-width: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      outline: none !important;
+      overflow: visible !important;
+      background: #ffffff !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      font-size: 10px !important;
+      line-height: 1.25 !important;
+    }
+
+    /* Compact typography & spacing so a full result always fits one page. */
+    .report-sheet h1 { font-size: 16px !important; margin: 0 !important; }
+    .report-sheet h3 { font-size: 10px !important; margin-bottom: 3px !important; }
+    .report-sheet p  { margin: 0 !important; }
+    .report-sheet table { font-size: 9.5px !important; }
+    .report-sheet th, .report-sheet td { padding: 2.5px 4px !important; }
+    .report-sheet img { max-height: 42px !important; }
+
+    .report-sheet .p-6, .report-sheet .p-10,
+    .report-sheet .p-4, .report-sheet .p-5 { padding: 6px !important; }
+    .report-sheet .my-6 { margin-top: 6px !important; margin-bottom: 6px !important; }
+    .report-sheet .mt-6 { margin-top: 6px !important; }
+    .report-sheet .mb-6 { margin-bottom: 6px !important; }
+    .report-sheet .pb-6 { padding-bottom: 6px !important; }
+    .report-sheet .pt-6 { padding-top: 6px !important; }
+    .report-sheet .gap-4, .report-sheet .gap-5, .report-sheet .gap-6 { gap: 6px !important; }
+
+    /* Never break a row, remark block or section across a page. */
+    .report-sheet tr,
+    .report-sheet .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+  }
+</style>

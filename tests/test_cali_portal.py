@@ -1,16 +1,21 @@
 from decimal import Decimal
-from django.test import TestCase, Client
+import tempfile
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from apps.academics.models import (
     LevelGroup, LevelGroupCategory, AssessmentMode,
     AcademicSession, AcademicTerm, TermSession,
-    SchoolClass, ClassArm, Subject, StudentProfile, ParentStudentLink
+    SchoolClass, ClassArm, Subject, StudentProfile, ParentStudentLink,
+    SchoolSettings,
 )
 from apps.assessments.models import ScoreSheet, StudentScore, ResultStatus
 from apps.finance.models import StudentFeeStatus
-from apps.results.calculation import get_grade_and_remark
+from apps.results.calculation import get_grade_and_remark, generate_auto_remarks
+from apps.results.models import TermResultSummary, PromotionStatus
+from apps.results.promotion import apply_promotion, build_promotion_preview, next_school_class
 from apps.accounts.auth_backends import SchoolAuthBackend
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template.context import BaseContext
 
 # Python 3.15 compatibility patch for test template context copier
@@ -190,3 +195,580 @@ class CaliPortalTestCase(TestCase):
         # Should not be locked with paywall
         self.assertNotContains(response, "Terminal Result Locked")
         self.assertContains(response, "CALI/2026/999")
+
+    def test_admin_adds_teacher_with_auto_generated_id_and_password(self):
+        """Admin adds a teacher; the system generates a unique staff ID and password."""
+        admin_user = User.objects.create_user(
+            username='super@calischools.ng', email='super@calischools.ng', role='SUPER_ADMIN', is_staff=True
+        )
+        admin_user.set_password('AdminPass123!')
+        admin_user.save()
+        self.client.force_login(admin_user)
+
+        response = self.client.post(reverse('portal:teachers'), {
+            'first_name': 'Ngozi',
+            'last_name': 'Balogun',
+            'role': 'CLASS_TEACHER',
+            'email': 'ngozi.balogun@calischools.ng',
+            'class_arm': self.arm.id,
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        self.assertIsNotNone(creds)
+        self.assertRegex(creds['identifier'], r'^CALI/TCH/\d{4}/\d{3,}$')
+        self.assertTrue(creds['password'])
+        self.assertEqual(creds['assigned_arm'], str(self.arm))
+
+        teacher = User.objects.get(username=creds['identifier'])
+        self.assertEqual(teacher.role, 'CLASS_TEACHER')
+        self.assertEqual(teacher.get_full_name(), 'Ngozi Balogun')
+
+        # The teacher was attached as the chosen class arm's class teacher.
+        self.arm.refresh_from_db()
+        self.assertEqual(self.arm.class_teacher_id, teacher.pk)
+
+        # The auto-generated credentials must actually work for login.
+        authed = SchoolAuthBackend().authenticate(
+            request=None, username=creds['identifier'], password=creds['password']
+        )
+        self.assertIsNotNone(authed)
+        self.assertEqual(authed.pk, teacher.pk)
+
+    def test_admin_enrolls_student_with_auto_generated_admission_number_and_pin(self):
+        """Admin enrolls a student; the system generates an admission number and PIN."""
+        admin_user = User.objects.create_user(
+            username='super2@calischools.ng', email='super2@calischools.ng', role='SUPER_ADMIN', is_staff=True
+        )
+        admin_user.set_password('AdminPass123!')
+        admin_user.save()
+        self.client.force_login(admin_user)
+
+        response = self.client.post(reverse('portal:enroll-student'), {
+            'first_name': 'Aisha',
+            'last_name': 'Yusuf',
+            'current_arm': self.arm.id,
+            'gender': 'F',
+            'department': 'NONE',
+        })
+        self.assertEqual(response.status_code, 200)
+
+        creds = response.context['new_credentials']
+        self.assertIsNotNone(creds)
+        self.assertRegex(creds['identifier'], r'^CALI/\d{4}/\d{3,}$')
+        self.assertRegex(creds['password'], r'^\d{6}$')
+
+        student = StudentProfile.objects.get(admission_number=creds['identifier'])
+        self.assertEqual(student.user.username, creds['identifier'])
+        self.assertEqual(student.user.get_full_name(), 'Aisha Yusuf')
+        self.assertEqual(student.current_arm_id, self.arm.id)
+
+        # Student can authenticate with the generated admission number + PIN.
+        authed = SchoolAuthBackend().authenticate(
+            request=None, username=creds['identifier'], password=creds['password']
+        )
+        self.assertIsNotNone(authed)
+        self.assertEqual(authed.pk, student.user.pk)
+
+    def test_non_admin_cannot_access_onboarding_tools(self):
+        """A plain student account cannot reach the teacher or enrollment tools."""
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(reverse('portal:teachers')).status_code, 302)
+        self.assertEqual(self.client.get(reverse('portal:enroll-student')).status_code, 302)
+
+    def _make_subject_admin(self):
+        admin_user = User.objects.create_user(
+            username='subjects-admin@calischools.ng', email='subjects-admin@calischools.ng',
+            role='SUPER_ADMIN', is_staff=True,
+        )
+        admin_user.set_password('AdminPass123!')
+        admin_user.save()
+        return admin_user
+
+    def test_admin_can_add_and_remove_subjects(self):
+        """Admin creates a custom subject and later removes it from the curriculum."""
+        self.client.force_login(self._make_subject_admin())
+
+        response = self.client.post(reverse('academics:create-subject'), {
+            'level': LevelGroupCategory.SS,
+            'name': 'Further Mathematics',
+            'department': 'SCIENCE',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        subject = Subject.objects.get(level_group=self.lg_ss, name='Further Mathematics')
+        self.assertIsNone(subject.master_subject)
+        self.assertTrue(subject.is_active)
+        self.assertTrue(subject.code)
+
+        # Duplicate names within the same level group are rejected.
+        self.client.post(reverse('academics:create-subject'), {
+            'level': LevelGroupCategory.SS,
+            'name': 'further mathematics',
+        })
+        self.assertEqual(
+            Subject.objects.filter(level_group=self.lg_ss, name__iexact='Further Mathematics').count(), 1
+        )
+
+        # Remove the subject.
+        response = self.client.post(reverse('academics:delete-subject', kwargs={'subject_id': subject.id}))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Subject.objects.filter(id=subject.id).exists())
+
+    def test_subject_with_recorded_scores_is_unoffered_not_deleted(self):
+        """Deleting a subject that has score sheets preserves the data by unoffering it."""
+        self.client.force_login(self._make_subject_admin())
+
+        subject = Subject.objects.create(
+            level_group=self.lg_ss, name='Chemistry', code='CHEM', department='SCIENCE', is_active=True
+        )
+        ScoreSheet.objects.create(
+            term_session=self.term_session, class_arm=self.arm, subject=subject, status=ResultStatus.DRAFT
+        )
+
+        response = self.client.post(reverse('academics:delete-subject', kwargs={'subject_id': subject.id}))
+        self.assertEqual(response.status_code, 302)
+
+        subject.refresh_from_db()
+        self.assertFalse(subject.is_active)
+        self.assertTrue(Subject.objects.filter(id=subject.id).exists())
+
+    def test_non_admin_cannot_manage_subjects(self):
+        """A student account cannot create or delete subjects."""
+        self.client.force_login(self.student_user)
+
+        create = self.client.post(
+            reverse('academics:create-subject'), {'level': LevelGroupCategory.SS, 'name': 'Astronomy'}
+        )
+        self.assertEqual(create.status_code, 403)
+
+        subject = Subject.objects.create(level_group=self.lg_ss, name='Biology', code='BIO')
+        delete = self.client.post(reverse('academics:delete-subject', kwargs={'subject_id': subject.id}))
+        self.assertEqual(delete.status_code, 403)
+        self.assertTrue(Subject.objects.filter(id=subject.id).exists())
+
+    def _make_admin(self, username='settings-admin@calischools.ng', role='SUPER_ADMIN'):
+        admin_user = User.objects.create_user(
+            username=username, email=username, role=role, is_staff=True
+        )
+        admin_user.set_password('AdminPass123!')
+        admin_user.save()
+        return admin_user
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_admin_can_manage_school_settings_with_branding_uploads(self):
+        """Admin saves the motto, address and uploads logo & report-card signatures."""
+        self.client.force_login(self._make_admin())
+
+        logo = SimpleUploadedFile('logo.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+        principal_sig = SimpleUploadedFile('principal.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+        teacher_sig = SimpleUploadedFile('teacher.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+
+        response = self.client.post(reverse('portal:settings'), {
+            'name': 'CALI International Schools',
+            'motto': 'Knowledge, Integrity, Service',
+            'address': '12 Adeola Odeku Street, Victoria Island, Lagos',
+            'logo': logo,
+            'principal_signature': principal_sig,
+            'class_teacher_signature': teacher_sig,
+        })
+        self.assertEqual(response.status_code, 302)
+
+        school = SchoolSettings.get_solo()
+        self.assertEqual(school.name, 'CALI International Schools')
+        self.assertEqual(school.motto, 'Knowledge, Integrity, Service')
+        self.assertEqual(school.address, '12 Adeola Odeku Street, Victoria Island, Lagos')
+        self.assertTrue(school.logo)
+        self.assertTrue(school.principal_signature)
+        self.assertTrue(school.class_teacher_signature)
+        # Settings are a single row across the system.
+        self.assertEqual(SchoolSettings.objects.count(), 1)
+
+    def test_non_admin_cannot_manage_school_settings(self):
+        """A plain student account cannot reach or update the school settings page."""
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(reverse('portal:settings')).status_code, 302)
+        self.assertEqual(
+            self.client.post(reverse('portal:settings'), {'motto': 'Hacked'}).status_code, 302
+        )
+        self.assertFalse(SchoolSettings.objects.exists())
+
+    def test_auto_remarks_generated_from_performance(self):
+        """Automated comments vary by performance band and level category."""
+        top_teacher, top_head = generate_auto_remarks(80, LevelGroupCategory.SS)
+        weak_teacher, weak_head = generate_auto_remarks(20, LevelGroupCategory.SS)
+
+        self.assertNotEqual(top_teacher, weak_teacher)
+        self.assertIn('outstanding', top_teacher.lower())
+        self.assertIn('below expectation', weak_head.lower())
+
+        ey_teacher, _ = generate_auto_remarks(90, LevelGroupCategory.EARLY_YEARS)
+        self.assertIn('excellent', ey_teacher.lower())
+
+    def test_report_card_renders_school_branding_and_auto_remarks(self):
+        """Report card shows school name/motto/address and an auto remark when none was recorded."""
+        self.client.force_login(self._make_admin(role='PRINCIPAL'))
+
+        SchoolSettings.objects.create(
+            pk=1, name='CALI Model College',
+            motto='Excel Beyond Limits', address='1 Learning Way, Yaba, Lagos'
+        )
+        # A strong average with no manually recorded remarks.
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('82.00')
+        )
+
+        url = reverse('results:view-report', kwargs={
+            'term_session_id': self.term_session.id,
+            'student_id': self.student.id,
+        })
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'CALI Model College')
+        self.assertContains(response, 'Excel Beyond Limits')
+        self.assertContains(response, '1 Learning Way, Yaba, Lagos')
+        # SS level falls back to the automated (performance-based) teacher remark.
+        self.assertContains(response, 'outstanding')
+
+    def _report_url(self, student):
+        return reverse('results:view-report', kwargs={
+            'term_session_id': self.term_session.id,
+            'student_id': student.id,
+        })
+
+    def test_senior_secondary_report_is_grade_based(self):
+        """SS reports grades only — no class rank or subject positions."""
+        self.client.force_login(self._make_admin(role='PRINCIPAL'))
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session,
+            average=Decimal('82.00'), class_position=3, out_of=30,
+        )
+
+        response = self.client.get(self._report_url(self.student))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Class Rank')
+        self.assertNotContains(response, 'Rank:')
+        self.assertContains(response, 'Grade')
+
+    def test_junior_secondary_report_is_position_based(self):
+        """JSS reports class standing — class rank and subject positions are shown."""
+        lg_jss = LevelGroup.objects.create(
+            category=LevelGroupCategory.JSS, name='Junior Secondary',
+            ca1_max=20, ca2_max=20, exam_max=60, enable_positions=True,
+        )
+        jss_class = SchoolClass.objects.create(level_group=lg_jss, name='JSS 2', code='JS2', order=2)
+        jss_arm = ClassArm.objects.create(school_class=jss_class, arm_name='Blue')
+
+        self.student.current_arm = jss_arm
+        self.student.save()
+
+        self.client.force_login(self._make_admin(username='jss-admin@calischools.ng', role='PRINCIPAL'))
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session,
+            average=Decimal('82.00'), class_position=3, out_of=30,
+        )
+
+        response = self.client.get(self._report_url(self.student))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Class Rank')
+        self.assertContains(response, 'Rank:')
+
+    def test_position_based_categories(self):
+        """Primary and JSS rank by position; Early Years and SS report grades only."""
+        from apps.results.calculation import is_position_based
+
+        self.assertTrue(is_position_based(LevelGroupCategory.PRIMARY))
+        self.assertTrue(is_position_based(LevelGroupCategory.JSS))
+        self.assertFalse(is_position_based(LevelGroupCategory.EARLY_YEARS))
+        self.assertFalse(is_position_based(LevelGroupCategory.SS))
+
+    def test_primary_and_early_years_report_cards_render(self):
+        """The primary (position based) and early-years (grade based) cards render cleanly."""
+        self.client.force_login(self._make_admin(username='sections-admin@calischools.ng', role='HEADMISTRESS'))
+
+        # Primary — position based.
+        lg_pri = LevelGroup.objects.create(
+            category=LevelGroupCategory.PRIMARY, name='Primary',
+            ca1_max=10, ca2_max=10, exam_max=80, enable_positions=True,
+        )
+        pri_class = SchoolClass.objects.create(level_group=lg_pri, name='Primary 4', code='PR4', order=4)
+        pri_arm = ClassArm.objects.create(school_class=pri_class, arm_name='Diamond')
+        self.student.current_arm = pri_arm
+        self.student.save()
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session,
+            average=Decimal('70.00'), class_position=2, out_of=25,
+        )
+        r_pri = self.client.get(self._report_url(self.student))
+        self.assertEqual(r_pri.status_code, 200)
+        self.assertContains(r_pri, 'PRIMARY SECTION')
+
+        # Early Years — grade based (developmental ratings, no positions).
+        lg_ey = LevelGroup.objects.create(
+            category=LevelGroupCategory.EARLY_YEARS, name='Early Years',
+            ca1_max=20, ca2_max=20, exam_max=60, enable_positions=False,
+        )
+        ey_class = SchoolClass.objects.create(level_group=lg_ey, name='Nursery 2', code='NUR2', order=2)
+        ey_arm = ClassArm.objects.create(school_class=ey_class, arm_name='Rainbow')
+        self.student.current_arm = ey_arm
+        self.student.save()
+        r_ey = self.client.get(self._report_url(self.student))
+        self.assertEqual(r_ey.status_code, 200)
+        self.assertContains(r_ey, 'EARLY YEARS')
+
+    # ------------------------------------------------------------------
+    # End-of-session promotion
+    # ------------------------------------------------------------------
+    def _primary_ladder(self):
+        lg_pri = LevelGroup.objects.create(category=LevelGroupCategory.PRIMARY, name='Primary')
+        p4 = SchoolClass.objects.create(level_group=lg_pri, name='Primary 4', code='PR4', order=4)
+        p5 = SchoolClass.objects.create(level_group=lg_pri, name='Primary 5', code='PR5', order=5)
+        arm_p4 = ClassArm.objects.create(school_class=p4, arm_name='Gold')
+        arm_p5 = ClassArm.objects.create(school_class=p5, arm_name='Gold')
+        return arm_p4, arm_p5
+
+    def test_promotion_advances_pupil_to_next_class(self):
+        """A pupil meeting the pass mark moves up to the next class at session end."""
+        arm_p4, arm_p5 = self._primary_ladder()
+        self.student.current_arm = arm_p4
+        self.student.save()
+        summary = TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('65.00')
+        )
+
+        apply_promotion(self.session)
+
+        self.student.refresh_from_db()
+        summary.refresh_from_db()
+        self.assertEqual(self.student.current_arm, arm_p5)
+        self.assertEqual(summary.promotion_status, PromotionStatus.PROMOTED)
+
+    def test_promotion_repeats_low_performer(self):
+        """A pupil below the pass mark stays in the same class."""
+        arm_p4, _ = self._primary_ladder()
+        self.student.current_arm = arm_p4
+        self.student.save()
+        summary = TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('28.00')
+        )
+
+        apply_promotion(self.session)
+
+        self.student.refresh_from_db()
+        summary.refresh_from_db()
+        self.assertEqual(self.student.current_arm, arm_p4)
+        self.assertEqual(summary.promotion_status, PromotionStatus.REPEAT)
+
+    def test_promotion_override_promotes_low_performer(self):
+        """An administrator can force-promote a pupil below the pass mark."""
+        arm_p4, arm_p5 = self._primary_ladder()
+        self.student.current_arm = arm_p4
+        self.student.save()
+        summary = TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('28.00')
+        )
+
+        apply_promotion(self.session, [self.student.id])
+
+        self.student.refresh_from_db()
+        summary.refresh_from_db()
+        self.assertEqual(self.student.current_arm, arm_p5)
+        self.assertEqual(summary.promotion_status, PromotionStatus.PROMOTED)
+
+    def test_promotion_crosses_section_boundary(self):
+        """The final class of a section advances to the first class of the next section."""
+        lg_pri = LevelGroup.objects.create(category=LevelGroupCategory.PRIMARY, name='Primary')
+        p6 = SchoolClass.objects.create(level_group=lg_pri, name='Primary 6', code='PR6', order=6)
+        arm_p6 = ClassArm.objects.create(school_class=p6, arm_name='Gold')
+
+        lg_jss = LevelGroup.objects.create(category=LevelGroupCategory.JSS, name='Junior Secondary')
+        jss1 = SchoolClass.objects.create(level_group=lg_jss, name='JSS 1', code='JS1', order=7)
+        arm_jss1 = ClassArm.objects.create(school_class=jss1, arm_name='Gold')
+
+        self.student.current_arm = arm_p6
+        self.student.save()
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('55.00')
+        )
+
+        apply_promotion(self.session)
+
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.current_arm, arm_jss1)
+        self.assertEqual(next_school_class(p6), jss1)  # P6 rolls over into the JSS section
+
+    def test_final_class_pupil_graduates(self):
+        """A pupil in the final class of the school graduates instead of moving up."""
+        ss2 = SchoolClass.objects.create(level_group=self.lg_ss, name='SS 2', code='SS2', order=2)
+        arm_ss2 = ClassArm.objects.create(school_class=ss2, arm_name='Science')
+        self.student.current_arm = arm_ss2
+        self.student.save()
+        summary = TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('70.00')
+        )
+
+        apply_promotion(self.session)
+
+        self.student.refresh_from_db()
+        summary.refresh_from_db()
+        self.assertEqual(self.student.current_arm, arm_ss2)
+        self.assertEqual(summary.promotion_status, PromotionStatus.GRADUATED)
+
+    def test_promotion_preview_matches_decision(self):
+        """The preview lists the proposed decision used when applying promotion."""
+        arm_p4, _ = self._primary_ladder()
+        self.student.current_arm = arm_p4
+        self.student.save()
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('65.00')
+        )
+
+        rows = build_promotion_preview(self.session)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['proposed_status'], PromotionStatus.PROMOTED)
+        self.assertEqual(rows[0]['average'], 65.0)
+
+    def test_promotion_view_access_and_apply(self):
+        """Admins reach and run the promotion page; students are blocked."""
+        arm_p4, arm_p5 = self._primary_ladder()
+        self.student.current_arm = arm_p4
+        self.student.save()
+        TermResultSummary.objects.create(
+            student=self.student, term_session=self.term_session, average=Decimal('60.00')
+        )
+
+        # Students are redirected away.
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(reverse('portal:promotion')).status_code, 302)
+
+        # Admin sees the preview and can run promotion.
+        self.client.force_login(self._make_admin(username='promo-admin@calischools.ng', role='PRINCIPAL'))
+        self.assertEqual(self.client.get(reverse('portal:promotion')).status_code, 200)
+
+        response = self.client.post(reverse('portal:promotion'), {'session': self.session.id})
+        self.assertEqual(response.status_code, 302)
+
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.current_arm, arm_p5)
+
+    # ------------------------------------------------------------------
+    # Form teacher broadsheet (master sheet)
+    # ------------------------------------------------------------------
+    def _primary_class_with_data(self):
+        lg_pri = LevelGroup.objects.create(category=LevelGroupCategory.PRIMARY, name='Primary')
+        p1 = SchoolClass.objects.create(level_group=lg_pri, name='Primary 1', code='PRI1', order=1)
+        arm = ClassArm.objects.create(school_class=p1, arm_name='Gold')
+
+        math = Subject.objects.create(level_group=lg_pri, name='Mathematics', code='PRI-MTH')
+        eng = Subject.objects.create(level_group=lg_pri, name='English Language', code='PRI-ENG')
+        sheet_math = ScoreSheet.objects.create(term_session=self.term_session, class_arm=arm, subject=math, status=ResultStatus.DRAFT)
+        sheet_eng = ScoreSheet.objects.create(term_session=self.term_session, class_arm=arm, subject=eng, status=ResultStatus.DRAFT)
+
+        self.student.current_arm = arm
+        self.student.save()
+        StudentScore.objects.create(score_sheet=sheet_math, student=self.student, ca1=Decimal('20'), ca2=Decimal('20'), exam=Decimal('50'))  # 90
+        StudentScore.objects.create(score_sheet=sheet_eng, student=self.student, ca1=Decimal('15'), ca2=Decimal('15'), exam=Decimal('40'))  # 70
+
+        u2 = User.objects.create_user(username='CALI/2026/998', first_name='Ngozi', last_name='Eze', role='STUDENT')
+        p2 = StudentProfile.objects.create(user=u2, admission_number='CALI/2026/998', current_arm=arm)
+        StudentScore.objects.create(score_sheet=sheet_math, student=p2, ca1=Decimal('10'), ca2=Decimal('10'), exam=Decimal('30'))  # 50
+        StudentScore.objects.create(score_sheet=sheet_eng, student=p2, ca1=Decimal('10'), ca2=Decimal('10'), exam=Decimal('20'))  # 40
+
+        return arm
+
+    def _broadsheet_url(self, arm):
+        return reverse('results:broadsheet', kwargs={
+            'term_session_id': self.term_session.id,
+            'class_arm_id': arm.id,
+        })
+
+    def test_broadsheet_shows_subjects_totals_average_and_position(self):
+        """A form teacher sees every subject column plus totals, average and position."""
+        arm = self._primary_class_with_data()
+        teacher = User.objects.create_user(username='form@calischools.ng', email='form@calischools.ng', role='CLASS_TEACHER')
+        arm.class_teacher = teacher
+        arm.save()
+        self.client.force_login(teacher)
+
+        response = self.client.get(self._broadsheet_url(arm))
+        self.assertEqual(response.status_code, 200)
+
+        # Subject columns present with the CA / Exam / Total breakdown.
+        self.assertContains(response, 'Mathematics')
+        self.assertContains(response, 'English Language')
+        self.assertContains(response, '1st CA')
+        self.assertContains(response, '2nd CA')
+        self.assertContains(response, 'Exam</th>')
+        self.assertContains(response, '90.00')  # Mathematics total (20 + 20 + 50)
+        # Leading pupil: 90 + 70 = 160 total, 80 average, rank 1.
+        self.assertContains(response, '160.00')
+        self.assertContains(response, '80.00')
+        self.assertContains(response, 'Pos</th>')  # position column shown for Primary
+
+    def test_broadsheet_blocks_non_form_teacher(self):
+        """A teacher who is not the form teacher of the arm is refused."""
+        arm = self._primary_class_with_data()
+        other = User.objects.create_user(username='other@calischools.ng', email='other@calischools.ng', role='CLASS_TEACHER')
+        self.client.force_login(other)
+
+        response = self.client.get(self._broadsheet_url(arm))
+        self.assertEqual(response.status_code, 403)
+
+    def test_broadsheet_admin_can_view_any_arm(self):
+        """Administrators can open the broadsheet for any class arm."""
+        arm = self._primary_class_with_data()
+        self.client.force_login(self._make_admin(role='PRINCIPAL'))
+
+        response = self.client.get(self._broadsheet_url(arm))
+        self.assertEqual(response.status_code, 200)
+
+    def test_broadsheet_ss_is_grade_based(self):
+        """Senior Secondary broadsheets show grades but no position column."""
+        self.client.force_login(self._make_admin(role='PRINCIPAL'))
+
+        response = self.client.get(self._broadsheet_url(self.arm))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Grade</th>')
+        self.assertNotContains(response, 'Pos</th>')
+
+    # ------------------------------------------------------------------
+    # Score entry limits (CA max 20, Exam max 60)
+    # ------------------------------------------------------------------
+    def _cell_url(self):
+        return reverse('assessments:update-score-cell', args=[self.score_entry.id])
+
+    def test_score_entry_ca_over_limit_resets_to_zero(self):
+        """Entering a CA above the max wipes the entry to zero and signals the teacher."""
+        self.client.force_login(self.student_user)
+        response = self.client.post(self._cell_url(), {'field': 'ca1', 'value': '200'})
+
+        self.assertEqual(response.status_code, 200)
+        self.score_entry.refresh_from_db()
+        self.assertEqual(self.score_entry.ca1, Decimal('0.00'))
+        self.assertContains(response, 'Input correct score')
+        self.assertIn('score-error', response.headers.get('HX-Trigger', ''))
+
+    def test_score_entry_exam_over_limit_resets_to_zero(self):
+        """Entering an exam score above the max wipes the entry to zero."""
+        self.client.force_login(self.student_user)
+        response = self.client.post(self._cell_url(), {'field': 'exam', 'value': '480'})
+
+        self.assertEqual(response.status_code, 200)
+        self.score_entry.refresh_from_db()
+        self.assertEqual(self.score_entry.exam, Decimal('0.00'))
+        self.assertContains(response, 'Input correct score')
+
+    def test_score_entry_within_limit_is_saved(self):
+        """A valid score at the boundary is stored and the total recalculated."""
+        self.client.force_login(self.student_user)
+        response = self.client.post(self._cell_url(), {'field': 'exam', 'value': '60'})
+
+        self.assertEqual(response.status_code, 200)
+        self.score_entry.refresh_from_db()
+        self.assertEqual(self.score_entry.exam, Decimal('60.00'))
+        self.assertEqual(self.score_entry.total, Decimal('90.00'))  # 15 + 15 + 60
+        self.assertNotIn('score-error', response.headers.get('HX-Trigger', ''))
+
+
+
+

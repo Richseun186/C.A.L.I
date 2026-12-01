@@ -149,3 +149,31 @@ class ParentStudentLink(models.Model):
 
     def __str__(self):
         return f"{self.parent.get_full_name()} -> {self.student.admission_number}"
+
+class SchoolSettings(models.Model):
+    """
+    Singleton holding the school's branding details printed on report cards.
+    """
+    name = models.CharField(max_length=200, blank=True, help_text="Official school name shown on report cards")
+    motto = models.CharField(max_length=200, blank=True)
+    address = models.TextField(blank=True, help_text="Address / contact line shown on report cards")
+    logo = models.ImageField(upload_to='branding/', null=True, blank=True)
+    principal_signature = models.ImageField(upload_to='signatures/', null=True, blank=True)
+    class_teacher_signature = models.ImageField(upload_to='signatures/', null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'School Settings'
+        verbose_name_plural = 'School Settings'
+
+    def __str__(self):
+        return 'School Settings'
+
+    def save(self, *args, **kwargs):
+        # Enforce a single settings row across the system.
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.get_or_create(pk=1)[0]

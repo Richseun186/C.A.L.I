@@ -1,3 +1,5 @@
+import re
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseForbidden
@@ -6,13 +8,20 @@ from apps.academics.models import (
     MasterSubjectBank, Subject, LevelGroup, LevelGroupCategory, Department
 )
 
+# Roles allowed to configure the school's curriculum and subjects.
+ADMIN_ROLES = ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']
+
+
+def _is_admin(user):
+    return user.is_staff or user.role in ADMIN_ROLES
+
 @login_required
 def subject_bank_manager(request):
     """
     Curriculum & Subject Bank selector for School Admins.
     Allows toggling which national curriculum subjects CALI Schools offers.
     """
-    if not request.user.is_staff and request.user.role not in ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']:
+    if not _is_admin(request.user):
         return HttpResponseForbidden("Only school administrators can configure offered subjects.")
 
     # Get active tab from GET or default to 'SS'
@@ -49,8 +58,14 @@ def subject_bank_manager(request):
             'is_offered': (ms.code in active_codes)
         })
 
+    # The school's own subject records for this level group (national + custom).
+    school_subjects = (
+        Subject.objects.filter(level_group=level_group).order_by('name') if level_group else Subject.objects.none()
+    )
+
     context = {
         'subject_items': subject_items,
+        'school_subjects': school_subjects,
         'active_level': active_level,
         'level_group': level_group,
         'dept_filter': dept_filter,
@@ -67,7 +82,7 @@ def toggle_subject_offering(request, master_id):
     """
     HTMX endpoint to activate/deactivate an offered subject in CALI Schools.
     """
-    if not request.user.is_staff and request.user.role not in ['SUPER_ADMIN', 'PROPRIETOR', 'PRINCIPAL', 'HEADMISTRESS', 'EXAM_OFFICER']:
+    if not _is_admin(request.user):
         return HttpResponseForbidden("Unauthorized")
 
     master = get_object_or_404(MasterSubjectBank, id=master_id)
@@ -130,3 +145,83 @@ def bulk_activate_core(request, level_cat):
 
     messages.success(request, f"Activated all {activated} compulsory core subjects for {level_group.name}!")
     return redirect(f"/academics/subject-bank/?level={level_cat}")
+
+
+def _auto_subject_code(name, level_group):
+    """Build a short unique code from a subject name (e.g. 'Further Maths' -> FURTHMAT)."""
+    base = re.sub(r'[^A-Z0-9]', '', name.upper())[:10] or 'SUBJ'
+    code = base
+    suffix = 1
+    while Subject.objects.filter(level_group=level_group, code=code).exists():
+        suffix += 1
+        code = f"{base}{suffix}"
+    return code[:30]
+
+
+@login_required
+def create_subject(request):
+    """Add a new (custom) subject to a level group's curriculum."""
+    if not _is_admin(request.user):
+        return HttpResponseForbidden("Only school administrators can manage subjects.")
+    if request.method != 'POST':
+        return redirect('academics:subject-bank')
+
+    level_cat = request.POST.get('level', '').strip()
+    redirect_url = f"/academics/subject-bank/?level={level_cat or LevelGroupCategory.SS}"
+
+    level_group = LevelGroup.objects.filter(category=level_cat).first()
+    name = request.POST.get('name', '').strip()
+    code = request.POST.get('code', '').strip()
+    department = request.POST.get('department', Department.NONE).strip() or Department.NONE
+    is_elective = request.POST.get('is_elective') == 'on'
+
+    if not level_group:
+        messages.error(request, "Please choose a valid level section.")
+        return redirect(redirect_url)
+    if not name:
+        messages.error(request, "Subject name is required.")
+        return redirect(redirect_url)
+    if Subject.objects.filter(level_group=level_group, name__iexact=name).exists():
+        messages.error(request, f"'{name}' already exists for {level_group.name}.")
+        return redirect(redirect_url)
+
+    Subject.objects.create(
+        level_group=level_group,
+        master_subject=None,
+        name=name,
+        code=code or _auto_subject_code(name, level_group),
+        department=department if level_cat == LevelGroupCategory.SS else Department.NONE,
+        is_elective=is_elective,
+        is_active=True,
+    )
+    messages.success(request, f"'{name}' has been added to {level_group.name}.")
+    return redirect(redirect_url)
+
+
+@login_required
+def delete_subject(request, subject_id):
+    """Remove a subject from the school's curriculum."""
+    if not _is_admin(request.user):
+        return HttpResponseForbidden("Only school administrators can manage subjects.")
+    if request.method != 'POST':
+        return redirect('academics:subject-bank')
+
+    subject = get_object_or_404(Subject, id=subject_id)
+    level_cat = subject.level_group.category
+    redirect_url = f"/academics/subject-bank/?level={level_cat}"
+    name = subject.name
+
+    # Never destroy recorded assessment data: unoffer the subject instead.
+    if subject.score_sheets.exists():
+        subject.is_active = False
+        subject.save(update_fields=['is_active'])
+        messages.error(
+            request,
+            f"'{name}' has recorded score sheets, so it was unoffered instead of deleted "
+            "(existing results are preserved)."
+        )
+        return redirect(redirect_url)
+
+    subject.delete()
+    messages.success(request, f"'{name}' has been removed from the curriculum.")
+    return redirect(redirect_url)

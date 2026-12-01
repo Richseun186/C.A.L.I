@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Staff Onboarding | CALI Schools{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="{% url 'portal:dashboard' %}" class="flex items-center space-x-3 hover:opacity-90 transition-opacity">
+        <img src="/static/img/cali_logo.png" alt="CALI Logo" class="w-10 h-10 object-contain">
+        <div>
+          <h1 class="text-base font-extrabold leading-none">CALI SCHOOLS</h1>
+          <p class="text-[11px] font-medium text-sky-400">Staff Onboarding</p>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-3">
+        <a href="{% url 'portal:dashboard' %}"
+           class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all flex items-center space-x-1.5">
+          <span>&larr;</span>
+          <span>Executive Console</span>
+        </a>
+        <a href="{% url 'portal:students' %}"
+           class="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all">
+          Students
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <div class="pb-6 border-b border-slate-200">
+      <div class="flex items-center space-x-2">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300">
+          Staff Onboarding
+        </span>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Add &amp; Manage Teachers</h2>
+      </div>
+      <p class="text-xs text-slate-500 mt-1">
+        Add a new teacher and the system instantly generates their staff ID and password — no manual entry needed.
+      </p>
+    </div>
+
+    <!-- Generated Credentials Panel -->
+    {% if new_credentials %}
+      <div class="mt-6 rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-6 shadow-sm">
+        <div class="flex items-start space-x-3">
+          <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">✓</div>
+          <div class="flex-1">
+            <h3 class="text-base font-black text-emerald-900">Account Created — Share These Credentials</h3>
+            <p class="text-xs text-emerald-800 mt-0.5">
+              {{ new_credentials.name }} &bull; {{ new_credentials.role }}
+              {% if new_credentials.assigned_arm %} &bull; Class Teacher of {{ new_credentials.assigned_arm }}{% endif %}
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <div class="bg-white rounded-2xl border border-emerald-200 px-4 py-3">
+                <span class="text-[10px] font-black uppercase text-slate-400 block">{{ new_credentials.identifier_label }}</span>
+                <span class="text-lg font-black font-mono text-slate-900 select-all">{{ new_credentials.identifier }}</span>
+              </div>
+              <div class="bg-white rounded-2xl border border-emerald-200 px-4 py-3">
+                <span class="text-[10px] font-black uppercase text-slate-400 block">Password</span>
+                <span class="text-lg font-black font-mono text-slate-900 select-all">{{ new_credentials.password }}</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-emerald-700 mt-3">
+              This password is shown only once. Please copy it now and hand it to the staff member.
+            </p>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+      <!-- Add Teacher Form -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+          <h3 class="text-sm font-black text-slate-900 flex items-center space-x-2">
+            <span>➕</span><span>Add New Teacher</span>
+          </h3>
+          <form method="POST" action="{% url 'portal:teachers' %}" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">First Name</label>
+              <input type="text" name="first_name" required
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Last Name</label>
+              <input type="text" name="last_name" required
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Staff Role</label>
+              <select name="role" required
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                {% for value, label in staff_role_choices %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Assign as Class Teacher of <span class="text-slate-300">(optional)</span></label>
+              <select name="class_arm"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                <option value="">— Not assigned —</option>
+                {% for arm in arms %}
+                  <option value="{{ arm.id }}">{{ arm.school_class.name }} ({{ arm.arm_name }})</option>
+                {% endfor %}
+              </select>
+              <p class="text-[10px] text-slate-400 mt-1">Applies to Class Teacher, Headmistress &amp; Principal roles.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Email <span class="text-slate-300">(optional)</span></label>
+              <input type="email" name="email"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Phone <span class="text-slate-300">(optional)</span></label>
+              <input type="text" name="phone"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+            <button type="submit"
+                    class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm transition-all shadow-sm">
+              Generate ID &amp; Add Teacher
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Teacher Roster -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-black text-slate-900">Teaching Staff</h3>
+            <span class="text-xs font-bold text-slate-500">{{ teachers.count }} on record</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">
+                  <th class="py-3 px-6">Staff Member</th>
+                  <th class="py-3 px-6">Staff ID</th>
+                  <th class="py-3 px-6">Role</th>
+                  <th class="py-3 px-6">Contact</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                {% for teacher in teachers %}
+                  <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3.5 px-6">
+                      <div class="font-extrabold text-slate-900">{{ teacher.get_full_name|default:teacher.username }}</div>
+                    </td>
+                    <td class="py-3.5 px-6">
+                      <span class="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-xs">{{ teacher.username }}</span>
+                    </td>
+                    <td class="py-3.5 px-6 font-semibold text-slate-700">{{ teacher.get_role_display }}</td>
+                    <td class="py-3.5 px-6 text-slate-500">
+                      {{ teacher.email|default:"—" }}
+                      {% if teacher.phone %}<span class="block text-slate-400 font-mono">{{ teacher.phone }}</span>{% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="4" class="py-12 text-center text-slate-400 text-xs">
+                      No teachers added yet. Use the form to onboard your first teacher.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
